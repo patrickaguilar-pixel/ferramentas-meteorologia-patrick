@@ -131,7 +131,13 @@
 "ano": 2026,
 "arquivo": "2026-10.json",
 "origem": "mensal (pacum)"
+},
+{
+"mes": 11,
+"ano": 2026,
+"arquivo": "2026-11.json",
+"origem": "soma dos diários"
 }
 ],
-"atualizado": "2026-11-29 19:34 UTC"
+"atualizado": "2026-12-01 00:22 UTC"
 }
