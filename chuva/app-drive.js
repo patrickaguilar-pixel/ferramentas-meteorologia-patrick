@@ -369,8 +369,8 @@ function criarRecorte(o){
 }
 window.recorteAreas=criarRecorte({map,grupo:drawnItems,chave:'simge-chuva-recorte',orig:l=>l._orig,clip:f=>clipFeature(f),rank:l=>levelById(l._level).rank});
 recorteAreas.agendar();
-document.getElementById('clearBtn').onclick=()=>{if(confirm('Apagar todas as áreas deste produto?')){editorAreas.cancelar();editorAreas.empilhar();drawnItems.clearLayers();localStorage.removeItem('simge-chuva-tend-v02-'+product);setStatus('Áreas apagadas (Ctrl+Z desfaz).')}};
-document.getElementById('saveBtn').onclick=()=>{localStorage.setItem('simge-chuva-tend-v02-'+product,JSON.stringify(features()));setStatus('Produto salvo neste navegador.')};
+document.getElementById('clearBtn').onclick=()=>{if(confirm('Apagar todas as áreas deste produto?')){editorAreas.cancelar();editorAreas.empilhar();drawnItems.clearLayers();try{localStorage.removeItem('simge-chuva-tend-v02-'+product);}catch(e){}setStatus('Áreas apagadas (Ctrl+Z desfaz).')}};
+document.getElementById('saveBtn').onclick=()=>{try{localStorage.setItem('simge-chuva-tend-v02-'+product,JSON.stringify(features()));setStatus('Produto salvo neste navegador.')}catch(e){setStatus('Este navegador não permitiu guardar o produto (armazenamento bloqueado nas configurações de privacidade).')}};
 function loadProduct(){if(typeof editorAreas!=='undefined'){editorAreas.cancelar();editorAreas.zerarHistorico();}drawnItems.clearLayers();try{const arr=JSON.parse(localStorage.getItem('simge-chuva-tend-v02-'+product)||'[]');arr.forEach(f=>addFeature(f,f.properties.level));}catch(e){}}
 function switchProduct(p){product=p;document.getElementById('tabChuva').classList.toggle('active',p==='chuva');document.getElementById('tabTend').classList.toggle('active',p==='tendencia');document.getElementById('trendDates').style.display=p==='tendencia'?'block':'none';loadProduct();ajustarValidade();setStatus(p==='chuva'?'Modo Previsão de Chuva.':'Modo Tendência 48h.')}
 document.getElementById('tabChuva').onclick=()=>switchProduct('chuva');document.getElementById('tabTend').onclick=()=>switchProduct('tendencia');

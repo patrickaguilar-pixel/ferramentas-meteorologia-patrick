@@ -254,7 +254,8 @@
   }
   function achar(p) {
     if (typeof p.s === 'function') return p.s();
-    var l = [].slice.call(document.querySelectorAll(p.s));
+    var l;   // 03/12/2026: seletor com :has() dá erro em navegador antigo (Firefox < 121): o balão desse item só não aparece
+    try { l = [].slice.call(document.querySelectorAll(p.s)); } catch (e) { l = []; }
     return l.filter(visivel)[0] || null;
   }
 

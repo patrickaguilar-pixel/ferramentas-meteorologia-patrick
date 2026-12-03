@@ -580,12 +580,12 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
   window.alertasDados=Promise.all([
     carregar(BASE+'alertas/data/municipios.js').then(function(){pendentes.municipios=false;}),
     carregar(BASE+'alertas/data/mesorregioes.js').then(function(){pendentes.mesorregioes=false;},function(){pendentes.mesorregioes=false;}),  // opcional
-    carregar(BASE+'alertas/app-drive.js?v=teste-20261118c')     // código da página (GitHub Pages)
+    carregar(BASE+'alertas/app-drive.js?v=teste-20261203a')     // código da página (GitHub Pages)
   ]);
   // jsPDF só é usado no relatório: carrega depois, sem atrasar o mapa
-  window.alertasJsPdf=window.alertasDados.catch(function(){}).then(function(){return carregar(BASE+'previsao/lib/jspdf.umd.min.js?v=teste-20261118c');});
+  window.alertasJsPdf=window.alertasDados.catch(function(){}).then(function(){return carregar(BASE+'previsao/lib/jspdf.umd.min.js?v=teste-20261203a');});
 })();
 </script>
-<script src="../assets/planner-teste.js?v=teste-20261118c"></script>   <!-- Planner da semana (botão na barra) -->
+<script src="../assets/planner-teste.js?v=teste-20261203a"></script>   <!-- Planner da semana (botão na barra) -->
 </body>
 </html>

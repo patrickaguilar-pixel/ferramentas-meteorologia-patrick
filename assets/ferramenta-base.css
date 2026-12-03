@@ -88,7 +88,7 @@ details.sec .secbody p{margin:0}
 .stbox .warn{color:var(--warn);font-weight:700}
 .stbox.aviso{background:var(--warn-bg);color:var(--warn)}
 .stbox.erro{background:var(--err-bg);color:var(--err)}
-.stbox.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.stbox.ok{background:#e7f6ec;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
 
 /* ---------- grupos de botões (escolha única) ---------- */
 .grupo{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card);flex-wrap:wrap}

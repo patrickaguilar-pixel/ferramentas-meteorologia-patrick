@@ -596,9 +596,14 @@
         var W = Math.round(PAGE.w / 25.4 * dpi), H = Math.round(PAGE.h / 25.4 * dpi);
         var texto = svg(op2).replace('width="' + PAGE.w + 'mm" height="' + PAGE.h + 'mm"', 'width="' + W + '" height="' + H + '"');
         var img = new Image();
-        img.onload = function () {
+        var desenhar = function () {
           var c = document.createElement('canvas'); c.width = W; c.height = H;
           var g = c.getContext('2d'); g.fillStyle = '#f7fcff'; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H); res(c);
+        };
+        // 03/12/2026: no Safari/Firefox as imagens de dentro do SVG (logos, mapa base) podem não estar prontas no onload
+        img.onload = function () {
+          var d = img.decode ? img.decode().catch(function () { }) : Promise.resolve();
+          d.then(function () { setTimeout(desenhar, 60); });
         };
         img.onerror = function () { rej(new Error('O navegador não conseguiu desenhar o mapa.')); };
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto);

@@ -82,6 +82,16 @@
     '#smJanela .res ul.fora li{margin:2px 0}',
     '#smJanela .resumo{font-size:14px;color:#3d5a8a;flex:1;min-width:220px;border:1px solid transparent;border-radius:9px;padding:7px 10px}',
     '#smAviso{border:1px solid transparent}',
+    '#smAviso .porque,#smJanela .porque{margin:6px 0 4px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.65);font-weight:500;line-height:1.4}',
+    '#smAviso code,#smDiag code,#smJanela code{font:600 12.5px Consolas,monospace;background:#eef3f9;border-radius:4px;padding:0 3px}',
+    '.subst{display:block;margin-top:4px;font-size:13.5px;opacity:.9}',
+    '#smDiag{position:relative;z-index:9990;margin:0;padding:9px 44px 9px 14px;font:500 14.5px/1.45 "Barlow",Arial,"Liberation Sans",sans-serif;color:#5c1a00;background:#fff1e6;border-bottom:2px solid #e8590c}',
+    '#smDiag.vermelho{color:#5c0011;background:#ffe9ec;border-bottom-color:#c92a2a}',
+    '#smDiag b.t{font-weight:700}',
+    '#smDiag .acoes{display:inline-flex;gap:8px;margin-left:8px;flex-wrap:wrap}',
+    '#smDiag button.mini{border:1px solid currentColor;background:#fff;color:inherit;border-radius:7px;padding:2px 10px;font:700 13px "Barlow",Arial,sans-serif;cursor:pointer}',
+    '#smDiag .x{position:absolute;right:10px;top:7px;border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer}',
+    '#smDiag .mais{margin-top:6px}',
     '#smAviso .x{float:right;margin-left:10px;border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}',
     '#smJanela .vazio{margin:0;color:#5f7393;font-size:14px}',
     '#smJanela .sec h3 .aqui{text-transform:none;letter-spacing:0;font-weight:600;color:#7d8fab}',
@@ -175,14 +185,116 @@
       r.readAsDataURL(blob);
     });
   }
-  function salvarArquivoNoDrive(nome, blob) {
-    return paraBase64(blob).then(function (b64) {
-      return new Promise(function (ok, erro) {
-        google.script.run.withSuccessHandler(function (r) { ok({ url: r && r.url, nome: (r && r.nome) || nome }); })
-          .withFailureHandler(function (e) { erro(e); })
-          .salvarArquivo(FERRAMENTA(), nome, blob.type || 'application/octet-stream', b64);
-      });
+  // 03/12/2026: toda chamada ao Apps Script tem tempo-limite. Sem ele, quando o navegador bloqueia o login do Google
+  // (cookies de terceiros, prevenção de rastreamento, várias contas), a mensagem ficava em "Salvando…" para sempre.
+  // Se a resposta chegar depois do tempo-limite, avisaTarde() é chamada com o resultado (o arquivo pode ter sido salvo).
+  function chamarServidor(fn, args, ms, avisaTarde) {
+    return new Promise(function (ok, erro) {
+      var acabou = false, t = setTimeout(function () {
+        acabou = true; erro({ tempo: true, message: 'o Drive não respondeu em ' + Math.round(ms / 1000) + ' s' });
+      }, ms);
+      try {
+        var r = google.script.run.withSuccessHandler(function (v) { if (acabou) { if (avisaTarde) avisaTarde(null, v); return; } acabou = true; clearTimeout(t); ok(v); })
+          .withFailureHandler(function (e) { if (acabou) { if (avisaTarde) avisaTarde(e); return; } acabou = true; clearTimeout(t); erro(e); });
+        if (typeof r[fn] !== 'function') { acabou = true; clearTimeout(t); return erro({ semFuncao: true, message: 'função ' + fn + ' não existe no Apps Script' }); }
+        r[fn].apply(r, args);
+      } catch (e) { acabou = true; clearTimeout(t); erro(e); }
     });
+  }
+  function salvarArquivoNoDrive(nome, blob, avisaTarde) {
+    return paraBase64(blob).then(function (b64) {
+      // 2 min + 1 min por 5 MB de arquivo (PDF do boletim, relatório)
+      var ms = 120000 + Math.ceil(b64.length / 6.7e6) * 60000;
+      return chamarServidor('salvarArquivo', [FERRAMENTA(), nome, blob.type || 'application/octet-stream', b64], ms, avisaTarde)
+        .then(function (r) { return { url: r && r.url, nome: (r && r.nome) || nome, substituidos: (r && r.substituidos) || [] }; });
+    });
+  }
+
+  /* ---------------- pasta certa de cada arquivo (12/11/2026) ----------------
+     Mesmos IDs do CONFIG.PASTAS (Codigo.gs). Ficam aqui também para o aviso funcionar mesmo quando o Drive não responde. */
+  var PASTAS = {
+    'alertas': ['1BCQl4LocJdCxAQPZ2RSWzOb3fD7KoClx', 'Alertas'],
+    'tempo-severo': ['1YA3NL4mRDx_CyzE6w8vB3PPfe5bbIc2Y', 'Tempo severo'],
+    'chuva': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
+    'previsao': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],
+    'previsao-boletim': ['1klZYBB8J24mzEBvkTpi0qpS4Io3GQPxV', 'Boletim diário'],
+    'previsao-cidades': ['19YtqMK1eNVfcpwH7Zq4-mX8tfO7lr47H', 'Previsão cidades'],
+    'reservatorios': ['1YZ_J-QTzj7S8G_qnRtg2Zs-b31J2itmq', 'Reservatórios'],
+    'curto-prazo': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
+    'umidade-minima': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],
+    // 19/11/2026: Mapas Climáticos. Enquanto não houver pasta própria, salva na da Chuva (igual ao pastaPara_ do Codigo.gs);
+    // ao criar a pasta "Mapas Climáticos", trocar aqui o ID e o nome, e pôr o mesmo ID em CONFIG.PASTAS.mapasClimaticos
+    'mapas-climaticos': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
+    'monitor-climatico': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência']   // 23/11/2026: ferramenta em avaliação (painel de testes)
+  };
+  function pastaDoArquivo(nome) {   // mesma regra do destinoPrevisao_ (SalvarArquivo.gs)
+    var f = FERRAMENTA();
+    if (f === 'previsao') {
+      if (/previsoes_e_avisos|boletim/i.test(nome) || /\.docx$/i.test(nome)) f = 'previsao-boletim';
+      else if (/previsao_cidades|cidade/i.test(nome)) f = 'previsao-cidades';
+    }
+    var p = PASTAS[f]; return p ? { url: 'https://drive.google.com/drive/folders/' + p[0], nome: p[1] } : null;
+  }
+  function subirManual(nome) {
+    var p = pastaDoArquivo(nome);
+    return ' <b>Suba este arquivo manualmente no Drive</b>' + (p ? ', na pasta <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.nome) + '</a>' : '') +
+      ' (o arquivo está na pasta Downloads do seu PC).';
+  }
+
+  /* ---------------- 03/12/2026: navegador e erros do Drive explicados ----------------
+     O código das ferramentas é o mesmo em Chrome, Edge, Firefox e Safari. O que muda de um navegador para outro é se ele
+     deixa a página do Apps Script usar o login do Google (cookies de terceiros / prevenção de rastreamento) e se há
+     mais de uma conta Google aberta. Aqui o erro devolvido pelo Apps Script vira uma explicação com o que fazer. */
+  var NAV = (function () {
+    var u = navigator.userAgent || '';
+    if (/Trident\/|MSIE /.test(u)) return 'ie';
+    if (/Edg\//.test(u)) return 'edge';
+    if (/OPR\//.test(u)) return 'opera';
+    if (/Firefox\//.test(u)) return 'firefox';
+    if (/Chrome\//.test(u)) return 'chrome';
+    if (/Safari\//.test(u)) return 'safari';
+    return 'outro';
+  })();
+  var NOME_NAV = { ie: 'Internet Explorer', edge: 'Microsoft Edge', opera: 'Opera', firefox: 'Firefox', chrome: 'Google Chrome', safari: 'Safari', outro: 'este navegador' };
+  function navegadorSemSuporte() {
+    try {
+      return NAV === 'ie' || !window.Promise || !window.fetch || !window.Blob || !window.URL || !URL.createObjectURL ||
+        !window.HTMLCanvasElement || !HTMLCanvasElement.prototype.toBlob || typeof window.Symbol !== 'function' || !window.TextDecoder;
+    } catch (e) { return true; }
+  }
+  // passo a passo para liberar o login do Google, por navegador
+  function comoLiberarCookies() {
+    var g = '<code>[*.]google.com</code> e <code>[*.]googleusercontent.com</code>';
+    switch (NAV) {
+      case 'edge': return '<b>No Edge:</b> Configurações › <b>Cookies e permissões de site</b> › Gerenciar e excluir cookies › em <b>Permitir</b>, adicione ' + g +
+        '. Em Configurações › Privacidade › <b>Prevenção de rastreamento</b>, use <b>Balanceada</b> (não “Estrita”). Feche o Edge e abra a ferramenta de novo.';
+      case 'chrome': return '<b>No Chrome:</b> Configurações › Privacidade e segurança › <b>Cookies de terceiros</b> › em “Sites que podem usar cookies de terceiros”, adicione ' + g + '. Recarregue a página.';
+      case 'firefox': return '<b>No Firefox:</b> clique no escudo à esquerda do endereço e <b>desative a Proteção aprimorada contra rastreamento</b> para este site, ou em Configurações › Privacidade use <b>Padrão</b> (não “Rigoroso”). Recarregue a página.';
+      case 'safari': return '<b>No Safari:</b> Ajustes › Privacidade › desmarque <b>Impedir rastreamento entre sites</b> (ou use o Chrome/Edge para salvar no Drive). Recarregue a página.';
+      default: return 'Permita cookies para ' + g + ' nas configurações do navegador e recarregue a página.';
+    }
+  }
+  var DICA_CONTAS = 'Se houver <b>mais de uma conta Google aberta</b> neste navegador (por exemplo, a pessoal e a do IGAM), o Apps Script pode usar a conta errada: ' +
+    'abra a ferramenta numa <b>janela anônima/InPrivate</b> entrando só com a conta institucional, ou saia das outras contas.';
+  // e = erro do google.script.run (ou {tempo:true}); devolve {tipo, html, repetir}
+  function explicarErro(e, nome) {
+    var m = String((e && e.message) || e || ''), p = pastaDoArquivo(nome || '');
+    var pasta = p ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.nome) + '</a>' : 'de destino';
+    if (e && e.semFuncao) return { tipo: 'versao', html: 'O Apps Script em uso não tem a função de salvar. Avise a equipe que mantém a ferramenta (implantação desatualizada).' };
+    if (/reading from storage|PERMISSION_DENIED/i.test(m))
+      return { tipo: 'contas', html: 'O Google recusou o pedido porque há <b>mais de uma conta Google</b> aberta neste navegador e ele usou a conta errada. ' +
+        'Abra a ferramenta numa <b>janela anônima/InPrivate</b> entrando só com a conta institucional, ou saia das outras contas Google e recarregue a página.' };
+    if (/Access denied|No item with the given ID|do not have permission|Acesso negado|n[ãa]o tem permiss|Nenhum item com o ID|insufficient permissions|Permission denied/i.test(m))
+      return { tipo: 'pasta', html: 'Sua conta <b>não tem permissão de edição na pasta ' + pasta + '</b> do Drive. Peça a quem administra a pasta para compartilhá-la com você como <b>Editor</b> (ou com o grupo da equipe).' };
+    if (/Authori[sz]ation is required|autoriza|identificar seu usu[áa]rio|login|sign in|ScriptError/i.test(m))
+      return { tipo: 'autorizacao', html: 'O Google não reconheceu o seu login nesta página. Abra o link da ferramenta de novo, <b>aceite a autorização</b> se o Google pedir e recarregue (Ctrl+Shift+R). ' + DICA_CONTAS };
+    if (/too many times|quota|limite|Service invoked|Rate Limit/i.test(m))
+      return { tipo: 'limite', html: 'O Google limitou os pedidos por alguns minutos. Espere 1 ou 2 minutos e clique em “Tentar o Drive de novo”.', repetir: true };
+    if (e && e.tempo)
+      return { tipo: 'tempo', html: 'O Drive <b>não respondeu</b>. Isso costuma acontecer quando o navegador bloqueia o login do Google dentro da ferramenta. ' + comoLiberarCookies() + ' ' + DICA_CONTAS };
+    if (/NetworkError|HTTP 0|Failed to fetch|connection|conex|server error|try again|unavailable|indispon|timeout/i.test(m))
+      return { tipo: 'conexao', html: 'A conexão com o Drive falhou. Se acontecer de novo, o navegador pode estar bloqueando o login do Google: ' + comoLiberarCookies(), repetir: true };
+    return { tipo: 'outro', html: esc(m || 'erro desconhecido') + '. Se continuar, teste no Google Chrome com só a conta institucional.' };
   }
 
   /* ---------------- materiais de cada ferramenta (botão original que gera o arquivo) ---------------- */
@@ -194,8 +306,9 @@
       { id: 'btnPng', nome: 'Mapa do dia', tipo: 'PNG', desc: 'Imagem 300 dpi (3508 × 2480 px)', onde: 'Mapa do dia', aba: '#tabMap' },
       { id: 'btnPdf', nome: 'Mapa do dia', tipo: 'PDF', desc: 'A4 paisagem', onde: 'Mapa do dia', aba: '#tabMap' },
       { id: 'btnSvg', nome: 'Mapa do dia', tipo: 'SVG', desc: 'Vetorial, para edição', onde: 'Mapa do dia', aba: '#tabMap' },
-      { id: 'btnBulPdf', nome: 'Boletim', tipo: 'PDF', desc: 'Boletim completo', onde: 'Boletim em PDF', aba: '#tabBul' },
-      { id: 'btnCidPdf', nome: 'Previsão por cidade', tipo: 'PDF', desc: 'Uma página por cidade', onde: 'Previsão por cidade', aba: '#tabCid' }
+      { id: 'btnBulPdf', nome: 'Boletim diário', tipo: 'PDF', desc: 'Boletim completo (pasta Boletim diário)', onde: 'Boletim em PDF', aba: '#tabBul' },
+      { id: 'btnBulDocx', nome: 'Boletim diário', tipo: 'DOCX', desc: 'Boletim completo em Word (pasta Boletim diário)', onde: 'Boletim em PDF', aba: '#tabBul' },
+      { id: 'btnCidPdf', nome: 'Previsão por cidade', tipo: 'PDF', desc: 'Uma página por cidade (pasta Previsão cidades)', onde: 'Previsão por cidade', aba: '#tabCid' }
     ],
     'tempo-severo': [
       { id: 'pngBtn', nome: 'Mapa de tempo severo', tipo: 'PNG', desc: 'Imagem 300 dpi' },
@@ -579,7 +692,7 @@
   // salva o arquivo gerado no PC e no Drive ao mesmo tempo e mostra o resultado em cores
   function salvarAmbos(it, k, soDrive) {
     var pc = soDrive ? it.pcOk : false;
-    if (!soDrive && !it.semPc) { try { baixarNoPc(it.nome, it.blob); pc = true; } catch (e) { pc = false; } }
+    if (!soDrive) { try { baixarNoPc(it.nome, it.blob); pc = true; } catch (e) { pc = false; } }   // 12/11/2026: sempre baixa no PC
     it.pcOk = pc;
     if (it.soPc) {   // tipo que o Drive da equipe não recebe (ex.: .txt dos alertas do dia)
       if (pc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no PC (pasta Downloads). Este tipo de arquivo fica só no PC.');
@@ -592,20 +705,35 @@
     if (it.driveFeito && !soDrive) p = Promise.resolve(it.driveFeito);
     else if (it.drivePromessa && !soDrive) p = it.drivePromessa;
     else if (it.salvarDrive) p = paraBase64(it.blob).then(function (b64) { return it.salvarDrive(it.blob, b64); });
-    else if (temAppsScript()) p = salvarArquivoNoDrive(it.nome, it.blob);
+    else if (temAppsScript()) p = salvarComNovaTentativa(it, k);
     else p = Promise.reject({ semDrive: true });
-    Promise.resolve(p).then(function (d) {
-      var u = urlOk(d && d.url), lk = u ? ' — <a href="' + esc(u) + '" target="_blank" rel="noopener">abrir no Drive</a>' : '';
-      if (pc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no PC (pasta Downloads) e no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.');
-      else if (it.semPc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.');
-      else fim(k, it, 'parcial', '<b>' + esc(it.nome) + '</b>: salvo no Drive' + lk + ', mas <b>não foi salvo no PC</b>.');
-    }, function (e) {
-      var motivo = e && e.semDrive ? 'esta plataforma de teste não está ligada ao Drive (na plataforma oficial, salva no Drive da equipe)'
-        : ((e && e.message) ? e.message : String(e || 'erro'));
+    Promise.resolve(p).then(function (d) { sucesso(it, k, pc, d); }, function (e) {
+      var motivo = e && e.semDrive ? 'esta plataforma de teste não está ligada ao Drive (na plataforma oficial, salva no Drive da equipe)' : '';
       var tentar = e && e.semDrive ? '' : ' <button type="button" class="mini" data-a="drive2">Tentar o Drive de novo</button>';
-      if (pc) fim(k, it, 'parcial', '<b>' + esc(it.nome) + '</b>: salvo no PC (pasta Downloads), mas <b>não foi salvo no Drive</b>: ' + esc(motivo) + '.' + tentar);
-      if (e && e.semDrive) alertaTeste(it.nome);
-      else fim(k, it, 'erro', '<b>' + esc(it.nome) + ' não foi salvo</b> (Drive: ' + esc(motivo) + ').' + tentar);
+      if (e && e.semDrive) { if (pc) fim(k, it, 'parcial', '<b>' + esc(it.nome) + '</b>: salvo no PC (pasta Downloads), mas <b>não foi salvo no Drive</b>: ' + esc(motivo) + '.'); alertaTeste(it.nome); return; }
+      var x = explicarErro(e, it.nome);
+      registrarFalha(x);
+      if (pc) fim(k, it, 'erro', '⚠ <b>' + esc(it.nome) + '</b> foi salvo no PC, mas <b>NÃO foi salvo no Drive</b>.<div class="porque">' + x.html + '</div>' + subirManual(it.nome) + tentar);
+      else fim(k, it, 'erro', '<b>' + esc(it.nome) + ' não foi salvo</b>.<div class="porque">' + x.html + '</div> Gere o arquivo de novo e suba manualmente no Drive.' + tentar);
+    });
+  }
+  function sucesso(it, k, pc, d) {
+    var u = urlOk(d && d.url), lk = u ? ' — <a href="' + esc(u) + '" target="_blank" rel="noopener">abrir no Drive</a>' : '';
+    // 03/12/2026: o Apps Script (proposta para SalvarArquivo.gs) devolve os arquivos antigos do mesmo produto e data que foram substituídos
+    var sub = d && d.substituidos && d.substituidos.length ? ' <span class="subst">Substituiu ' + (d.substituidos.length === 1 ? 'a versão anterior' : d.substituidos.length + ' versões anteriores') +
+      ' do mesmo produto e data (' + d.substituidos.map(esc).join(', ') + '), que foi para a lixeira do Drive.</span>' : '';
+    if (pc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no PC (pasta Downloads) e no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.' + sub);
+    else if (it.semPc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.' + sub);
+    else fim(k, it, 'parcial', '<b>' + esc(it.nome) + '</b>: salvo no Drive' + lk + ', mas <b>não foi salvo no PC</b>.' + sub);
+  }
+  // uma nova tentativa automática em falha de conexão (nunca em falta de permissão, nem quando o Drive só demorou:
+  // nesse caso o primeiro envio ainda pode chegar). Resposta que chega depois do tempo-limite atualiza a mensagem.
+  function salvarComNovaTentativa(it, k) {
+    var tarde = function (e, v) { if (!e) sucesso(it, k, it.pcOk, { url: v && v.url, nome: v && v.nome, substituidos: v && v.substituidos, texto: '(o Drive respondeu com atraso)' }); };
+    return salvarArquivoNoDrive(it.nome, it.blob, tarde).catch(function (e) {
+      if (!explicarErro(e, it.nome).repetir) throw e;
+      atualizar(RES[k] = { estado: 'and', html: 'A conexão com o Drive falhou; tentando de novo <b>' + esc(it.nome) + '</b>…', it: it, k: k });
+      return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return salvarArquivoNoDrive(it.nome, it.blob, tarde); });
     });
   }
   function fim(k, it, estado, html) { atualizar(RES[k] = { estado: estado, html: html, it: it, k: k }); }
@@ -635,7 +763,7 @@
     var k = esperando ? esperando.k : 'auto:' + (o.nome || 'arquivo');
     esperando = null;
     var it = { nome: o.nome || 'arquivo', blob: o.blob, salvarDrive: o.salvarDrive || null, driveFeito: o.driveFeito || null, drivePromessa: o.drivePromessa || null, semPc: !!o.semPc,
-      soPc: !o.driveFeito && !o.drivePromessa && !o.salvarDrive && !/\.(png|kml|pdf|svg|csv)$/i.test(o.nome || '') };   // salvarArquivo (SalvarArquivo.gs) só aceita PNG, KML, PDF, SVG e CSV
+      soPc: !o.driveFeito && !o.drivePromessa && !o.salvarDrive && !/\.(png|kml|pdf|svg|csv|docx)$/i.test(o.nome || '') };   // salvarArquivo (SalvarArquivo.gs) só aceita PNG, KML, PDF, SVG e CSV
     salvarAmbos(it, k);
     return it;
   }
@@ -726,6 +854,63 @@
     var b = v.querySelector('button'); b.onclick = function () { v.remove(); }; b.focus();
     v.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); v.remove(); } });
   }
+  /* ---------------- 03/12/2026: aviso de navegador sem suporte e teste do Drive ao abrir ----------------
+     Navegador antigo (Internet Explorer): faixa vermelha fixa, porque mapas, PDF e Apps Script não funcionam nele.
+     Plataforma oficial: ao abrir, um pedido leve ao Apps Script confirma se o Drive responde neste navegador
+     (verificarDrive, se existir, também confere a permissão em cada pasta; senão pastaDestinoUrl, que só lê).
+     Se falhar, aparece uma faixa laranja com o motivo e o passo a passo ANTES de a pessoa gerar os arquivos. */
+  var diag = null, falhas = 0;
+  function faixaDiag(html, vermelho) {
+    if (!diag) {
+      diag = document.createElement('div'); diag.id = 'smDiag'; diag.setAttribute('role', 'alert');
+      var t = document.getElementById('smTeste');
+      if (t && t.parentNode) t.parentNode.insertBefore(diag, t.nextSibling); else document.body.insertBefore(diag, document.body.firstChild);
+    }
+    diag.className = vermelho ? 'vermelho' : '';
+    diag.innerHTML = '<button type="button" class="x" aria-label="Fechar aviso">&times;</button>' + html;
+    diag.querySelector('.x').onclick = function () { diag.remove(); diag = null; };
+    var b = diag.querySelector('[data-a=testar]'); if (b) b.onclick = function () { b.disabled = true; b.textContent = 'Testando…'; testarDrive(true); };
+    var m = diag.querySelector('[data-a=mais]'); if (m) m.onclick = function () { var d = diag.querySelector('.mais'); d.hidden = !d.hidden; };
+    return diag;
+  }
+  function avisoNavegador() {
+    if (!navegadorSemSuporte() || document.getElementById('smDiag')) return;
+    faixaDiag('<b class="t">⚠ ' + esc(NOME_NAV[NAV] === 'este navegador' ? 'Este navegador' : NOME_NAV[NAV]) + ' não é compatível com as ferramentas.</b> ' +
+      'Mapas, PDF e o salvamento no Drive podem não funcionar. Use o <b>Google Chrome</b>, o <b>Microsoft Edge</b> ou o <b>Firefox</b> atualizados.', true);
+  }
+  function registrarFalha(x) {   // depois de 1 falha de login/conexão, a faixa do topo explica (fica até a pessoa fechar)
+    if (!x || x.tipo === 'limite' || x.tipo === 'outro') return;
+    falhas++;
+    mostrarDiag(x, 'O último arquivo não foi salvo no Drive.');
+  }
+  function mostrarDiag(x, titulo) {
+    faixaDiag('<b class="t">⚠ ' + esc(titulo) + '</b> Os arquivos continuam sendo baixados no PC.' +
+      '<span class="acoes"><button type="button" class="mini" data-a="mais">Como resolver</button><button type="button" class="mini" data-a="testar">Testar o Drive de novo</button></span>' +
+      '<div class="mais" hidden>' + x.html + '</div>', x.tipo === 'pasta' || x.tipo === 'versao');
+  }
+  function testarDrive(manual) {
+    if (!temAppsScript() || ehTeste()) return;
+    var g = google.script.run, temVer = false;
+    try { temVer = typeof g.verificarDrive === 'function'; } catch (e) { }
+    var p = temVer ? chamarServidor('verificarDrive', [FERRAMENTA()], 30000) : chamarServidor('pastaDestinoUrl', [FERRAMENTA(), 'teste.png'], 30000);
+    p.then(function (r) {
+      var sem = r && r.pastas ? r.pastas.filter(function (x) { return /^(VIEW|COMMENT|NONE)$/.test(x.acesso); }) : [];
+      if (sem.length) {
+        faixaDiag('<b class="t">⚠ Sua conta (' + esc(r.email || '') + ') não pode salvar em ' + (sem.length === 1 ? 'uma pasta' : sem.length + ' pastas') + ' do Drive:</b> ' +
+          sem.map(function (x) { return '<a href="https://drive.google.com/drive/folders/' + esc(x.id) + '" target="_blank" rel="noopener">' + esc(x.nome) + '</a> (' + (x.acesso === 'VIEW' || x.acesso === 'COMMENT' ? 'só leitura' : 'sem acesso') + ')'; }).join(', ') +
+          '. Os arquivos dessas pastas serão salvos só no PC. Peça acesso de <b>Editor</b> a quem administra as pastas.' +
+          '<span class="acoes"><button type="button" class="mini" data-a="testar">Testar o Drive de novo</button></span>', true);
+      } else if (diag && (manual || falhas)) {
+        faixaDiag('<b class="t">✓ O Drive respondeu normalmente neste navegador.</b>', false);
+        diag.style.background = '#e7f6ec'; diag.style.color = '#0b4a26'; diag.style.borderBottomColor = '#2f9e44';
+        setTimeout(function () { if (diag) { diag.remove(); diag = null; } }, 6000);
+        falhas = 0;
+      }
+    }, function (e) {
+      if (e && e.semFuncao && !temVer) return;   // implantação antiga sem pastaDestinoUrl: sem teste
+      mostrarDiag(explicarErro(e, 'teste.png'), 'O Drive não está respondendo neste navegador (' + NOME_NAV[NAV] + ').');
+    });
+  }
   function faixaTeste() {
     if (window.__SEM_FAIXA_TESTE || document.getElementById('smTeste')) return;
     if (!ehTeste()) return;
@@ -736,6 +921,8 @@
   }
   function iniciar() {
     faixaTeste();
+    avisoNavegador();
+    setTimeout(function () { try { if (!navegadorSemSuporte()) testarDrive(false); } catch (e) { } }, 2500);
     carregarTutorial();
     carregarCabecalho();
     botaoPrevia(); [1500, 4000].forEach(function (t) { setTimeout(botaoPrevia, t); });
@@ -769,8 +956,14 @@
   HTMLAnchorElement.prototype.click = function () {
     if (this.hasAttribute('download') && this.getAttribute('data-local') !== '1' && /^(blob:|data:)/.test(this.href || '')) {
       var nome = this.getAttribute('download') || 'arquivo';
+      var link = this;
       fetch(this.href).then(function (r) { return r.blob(); }).then(function (blob) { abrir({ nome: nome, blob: blob }); })
-        .catch(function () { /* não conseguiu ler: download direto, para nada se perder */ });
+        .catch(function (e) {   // 12/11/2026: antes o erro sumia e o arquivo não ia para lugar nenhum
+          try { clickOriginal.call(link); } catch (x) {}
+          montar();
+          avisar('⚠ <b>' + esc(nome) + '</b> <b>NÃO foi salvo no Drive</b> (não foi possível ler o arquivo gerado: ' + esc(e && e.message || e || 'erro') + ').' +
+            ' Ele foi baixado no PC.' + subirManual(nome), 'erro', 0);
+        });
       return;
     }
     return clickOriginal.apply(this, arguments);

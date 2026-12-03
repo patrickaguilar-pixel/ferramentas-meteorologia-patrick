@@ -464,7 +464,7 @@
     $('monTif2').addEventListener('click', function () { exportarAba2('tif'); });
     $('monAsc2').addEventListener('click', function () { exportarAba2('asc'); });
     $('monTexto').addEventListener('input', function () { $('monTexto').dataset.editado = '1'; });
-    $('monCopiar').addEventListener('click', function () { var t = $('monTexto'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } $('monCopiar').textContent = 'Copiado'; setTimeout(function () { $('monCopiar').textContent = 'Copiar texto'; }, 1500); });
+    $('monCopiar').addEventListener('click', function () { var t = $('monTexto'); t.select(); var reserva = function () { try { document.execCommand('copy'); } catch (x) { } }; try { navigator.clipboard.writeText(t.value).catch(reserva); } catch (e) { reserva(); } $('monCopiar').textContent = 'Copiado'; setTimeout(function () { $('monCopiar').textContent = 'Copiar texto'; }, 1500); });
     $('monRefazer').addEventListener('click', function () { $('monTexto').dataset.editado = ''; $('monTexto').dataset.per = ''; resumo(); });
     $('monRegistrar').addEventListener('click', registrarMes);
     $('monValProd').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) { M.histProd = b.dataset.p; validacao(); } });
