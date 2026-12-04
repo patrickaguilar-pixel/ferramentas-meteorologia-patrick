@@ -149,7 +149,91 @@ def monan(data):
     print(f"total MONAN {time.time() - t0:.1f} s")
 
 
+def listar(url):
+    import re as _re
+    st, hd, t = req(url, limite=4 * 1024 * 1024)
+    t = t.decode("latin-1")
+    nomes = [n for n in _re.findall(r'href="([^"?/][^"]*)"', t) if not n.startswith(("http", "/", "?"))]
+    linhas = []
+    for n in nomes:
+        m = _re.search(_re.escape(n) + r'".*?</a>\s*</td>\s*<td[^>]*>([^<]*)</td>\s*<td[^>]*>([^<]*)</td>', t, _re.S)
+        linhas.append((n, (m.group(1).strip() + " " + m.group(2).strip()) if m else ""))
+    return linhas
+
+
+def explorar(base, prof=0):
+    """Desce pela pasta mais recente (ano/mês/dia/hora) e lista o que há no fim."""
+    try:
+        ent = listar(base)
+    except Exception as e:
+        print(f"{base}: {e}")
+        return None
+    pastas = [n for n, _ in ent if n.endswith("/")]
+    arqs = [(n, i) for n, i in ent if not n.endswith("/")]
+    print(f"{base}: {len(pastas)} pastas {[p for p in pastas][-6:]}; {len(arqs)} arquivos")
+    if arqs:
+        for n, i in arqs[:12] + ([("…", "")] if len(arqs) > 24 else []) + arqs[-12:] if len(arqs) > 24 else arqs:
+            print("   ", n, i)
+        return base, [n for n, _ in arqs]
+    if pastas and prof < 6:
+        # a mais recente com rodada 00 se houver
+        alvo = sorted(pastas)[-1]
+        if prof == 3 and "00/" in pastas:
+            alvo = "00/"
+        return explorar(base + alvo, prof + 1)
+    return None
+
+
+def monan_estrutura(url):
+    import fsspec, h5py, numpy as np
+    t0 = time.time()
+    st, hd, ini = req(url, (0, 15))
+    print(f"  {url.rsplit('/', 1)[1]}: início {ini[:8]!r}, Content-Range {hd.get('Content-Range') or hd.get('content-range')}")
+    fs = fsspec.filesystem("http", headers={"User-Agent": UA})
+    with fs.open(url, "rb", block_size=2 * 1024 * 1024, cache_type="blockcache") as f, h5py.File(f, "r") as h:
+        for k in h.keys():
+            d = h[k]
+            if not hasattr(d, "shape"):
+                continue
+            if len(d.shape) <= 1 or k in ("rainc", "rainnc", "precip", "prec", "rain", "APCP", "tp", "t2m"):
+                un = d.attrs.get("units", b"")
+                un = un.decode() if isinstance(un, bytes) else un
+                print(f"    {k}: shape {d.shape} dtype {d.dtype} chunks {d.chunks} compressão {d.compression} units {un!r}")
+        for nl in ("latitude", "lat"):
+            if nl in h:
+                la = h[nl][:]; print(f"    {nl}: {la[:2]} … {la[-2:]} ({la.size})")
+        for nl in ("longitude", "lon"):
+            if nl in h:
+                lo = h[nl][:]; print(f"    {nl}: {lo[:2]} … {lo[-2:]} ({lo.size})")
+        print("    variáveis:", [k for k in h.keys()][:60])
+    print(f"  ({time.time() - t0:.1f} s)")
+
+
+def monan_outras():
+    titulo("MONAN: outras resoluções")
+    for res in ("03km", "05km"):
+        r = explorar(f"https://dataserver.cptec.inpe.br/dataserver_modelos/monan/{res}/")
+        if not r:
+            continue
+        pasta, arqs = r
+        ncs = [a for a in arqs if a.endswith(".nc")]
+        alvo = [a for a in ncs if "_" in a]
+        if alvo:
+            # o arquivo de ~12 h (se houver) e o primeiro
+            esc = sorted(alvo)[min(4, len(alvo) - 1)]
+            try:
+                monan_estrutura(pasta + esc)
+            except Exception as e:
+                print("  estrutura:", e)
+        else:
+            for a in arqs[:3]:
+                print("  (não .nc)", a)
+
+
 def main():
+    if os.environ.get("SO_MONAN_OUTRAS") == "1":
+        monan_outras()
+        return 0
     agora = datetime.now(timezone.utc)
     d = agora.date() if agora.hour >= 9 else agora.date() - timedelta(days=1)
     for f in (ecmwf, wrf, monan):

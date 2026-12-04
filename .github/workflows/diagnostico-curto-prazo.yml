@@ -20,4 +20,6 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy python3-fsspec python3-aiohttp python3-requests
       - name: Diagnóstico
+        env:
+          SO_MONAN_OUTRAS: "1"
         run: python3 scripts/teste/diagnostico_curto_prazo.py
