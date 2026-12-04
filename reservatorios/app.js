@@ -734,8 +734,8 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setT
 
 tabInit();
 document.getElementById('resPeriodKpi').textContent=`${fmtDate(document.getElementById('resStart').value)} a ${fmtDate(document.getElementById('resEnd').value)}`;
-/* 04/12/2026 (EM TESTE): aba "Desenho manual" (reservatorios/manual.js) — partir de um modelo ou da Tendência da
-   Chuva e desenhar à mão. Recebe daqui só leitura; carregada pelo próprio app.js (a página do Apps Script não muda). */
+/* 04/12/2026 (EM TESTE): aba "Da Tendência" (reservatorios/manual.js) — lê o PNG da Tendência gerado na ferramenta
+   Chuva e tira a faixa em cada reservatório, barragem ou município. Recebe daqui só leitura; carregada pelo próprio app.js (a página do Apps Script não muda). */
 window.RESERV_API={ RESERVOIRS, LADO_RES, POS_CIDADE_RES, MESO, cidadesPadrao, gfsValor, MODELOS_RES, modeloDados, fonteDados,
   APP:()=>APP, escala:()=>({labels:CLASS_LABELS.slice(), cores:CLASS_COLORS.map(hexRgb), lim:GFS_LIMITES.slice()}),
   datas:id=>{ const el=document.getElementById(id); return el?el.value:''; }, fmtDate };

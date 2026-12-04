@@ -144,11 +144,12 @@
       { s: '#wk1Canvas', t: 'Week 1', d: 'Chuva prevista nos próximos 7 dias.' },
       { s: '#wk2Canvas', t: 'Week 2', d: 'Chuva prevista do 8º ao 14º dia.' },
       { s: '#mesoRainSummary', t: 'Resumo por mesorregião', d: 'Faixa de chuva de cada mesorregião nas duas semanas, para o texto da Tendência.' },
-      // aba Desenho manual (teste, 04/12/2026)
+      // aba Da Tendência (teste, 04/12/2026): lê o PNG da Tendência da ferramenta Chuva
+      { s: '#mnDrop', t: 'Arquivo da Tendência', d: 'Arraste o PNG do mapa da Tendência baixado na ferramenta Chuva (tendencia_AAAAMMDD.png, 3508 × 2480 px). JPG e a cópia do Drive também servem.' },
+      { s: '#mnStatus', t: 'Leitura', d: 'Verde: imagem lida. Laranja: parte de Minas sem cor reconhecida; compare o mapa final com a imagem antes de usar.' },
       { s: '#mnProd', t: 'Produto', d: 'Reservatórios, Barragens (lista da ANM, níveis N3/N2/N1) ou um Município (ex.: Brumadinho).' },
-      { s: '#mnNiveis', t: 'Faixa e desenho', d: 'Como na Tendência da Chuva: escolha a faixa e desenhe (cliques ou Pincel). Clique numa área para editar, mover, trocar a faixa ou excluir.' },
-      { s: '#mnPuxarTend', t: 'Começar da Tendência', d: 'Opcional: traz as áreas da Tendência da ferramenta Chuva (salve lá com “Salvar neste navegador”).' },
-      { s: '#mnFonte', t: 'Fonte', d: 'Texto que vai nos créditos do mapa (ex.: GFS e ECMWF, rodada 00Z, análise do meteorologista).' },
+      { s: '#mnDe', t: 'Período', d: 'Vem do nome do arquivo (Tendência: os 2 dias seguintes). Confira: a imagem não traz as datas legíveis.' },
+      { s: '#mnFonte', t: 'Fonte', d: 'Texto que vai nos créditos do mapa.' },
       { s: '#mnTabela', t: 'Tabela', d: 'Faixa em cada reservatório ou barragem; no município, a maior faixa e a predominante.' },
       // aba Acumulados
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },

@@ -375,9 +375,9 @@
       { id: 'brPng', nome: 'Barragens/município · figura aberta', tipo: 'PNG', desc: 'Representação escolhida na tela', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       { id: 'brPdf', nome: 'Barragens/município · boletim', tipo: 'PDF', desc: 'Texto, figura e previsão diária', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       { id: 'brCsv', nome: 'Barragens/município · tabelas', tipo: 'CSV', desc: 'Chuva por município e por barragem', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
-      // 04/12/2026 (em teste): aba Desenho manual (reservatorios/manual.js)
-      { id: 'mnPng', nome: 'Desenho manual (teste)', tipo: 'PNG', desc: 'Mapa das áreas desenhadas (reservatórios, barragens ou município)', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Desenhe as áreas na aba Desenho manual' },
-      { id: 'mnCsv', nome: 'Desenho manual (teste)', tipo: 'CSV', desc: 'Faixa em cada reservatório/barragem ou no município', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Desenhe as áreas na aba Desenho manual' }
+      // 04/12/2026 (em teste): aba Da Tendência (reservatorios/manual.js; lê o PNG da Tendência da Chuva)
+      { id: 'mnPng', nome: 'Da Tendência (teste)', tipo: 'PNG', desc: 'Mapa lido do PNG da Tendência (reservatórios, barragens ou município)', onde: 'Da Tendência', aba: '.tab[data-tab=manual]', precisa: 'Suba o PNG da Tendência na aba Da Tendência' },
+      { id: 'mnCsv', nome: 'Da Tendência (teste)', tipo: 'CSV', desc: 'Faixa em cada reservatório/barragem ou no município', onde: 'Da Tendência', aba: '.tab[data-tab=manual]', precisa: 'Suba o PNG da Tendência na aba Da Tendência' }
     ]
   };
   function materiais() {
@@ -424,7 +424,7 @@
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
     'reservatorios': [['#resCanvas', 'Reservatórios'], ['#wk1Canvas', 'Week 1'], ['#wk2Canvas', 'Week 2'],
-      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios'], ['#mnPrevia img', 'Desenho manual (teste)']]
+      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios'], ['#mnPrevia img', 'Da Tendência (teste)']]
   };
   // Tempo Severo e Chuva: o "Mapa final" só é desenhado quando aparece na tela; se ainda não foi,
   // a prévia é montada na hora com o mesmo layout (sem o mapa base, que demora a carregar).
