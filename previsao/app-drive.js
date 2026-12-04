@@ -62,7 +62,7 @@ const BUL_DEFAULT = () => ({
 function TENDENCIA_ROTINA(){
   let d0 = ""; try { d0 = S && S.date; } catch(e){}   // S ainda pode não existir quando o modelo é montado
   const ddmm = iso => { const [, m, d] = String(iso).split("-"); return `${d}/${m}`; };   // local: o ddmm global é declarado mais abaixo
-  const t = d0 ? `TENDÊNCIA – ${ddmm(addDays(d0,1))} e ${ddmm(addDays(d0,2))}` : "TENDÊNCIA";
+  const t = d0 ? `TENDÊNCIA – ${ddmm(addDays(d0,1))} a ${ddmm(addDays(d0,2))}` : "TENDÊNCIA";
   const v = d0 ? `VÁLIDO: 09h ${ddmm(addDays(d0,1))} às 09h ${ddmm(addDays(d0,3))}, hora local` : "";
   return {id:"tendencia", tipo:"mapa", fixo:true, rotina:"tendencia", titulo:t, sub:v, novaPagina:true,
   mapa:{auto:true, prefixo:"tendencia_"}, paras:["A tendência é de aumento da instabilidade atmosférica sobre Minas Gerais. Favor acompanhar as próximas atualizações da previsão do tempo."], obs:OBS_CIDADES}; }
@@ -1736,7 +1736,7 @@ function novoMapa(modelo){
   const d1 = addDays(S.date, 1), d2 = addDays(S.date, 2), d3 = addDays(S.date, 3);
   const b = {id:bid(), tipo:"mapa", titulo:"", sub:"", novaPagina:true, mapa:{auto:false}, paras:[""], obs:OBS_CIDADES};
   if (modelo === "tendencia"){
-    b.titulo = `TENDÊNCIA – ${ddmm(d1)} e ${ddmm(d2)}`;
+    b.titulo = `TENDÊNCIA – ${ddmm(d1)} a ${ddmm(d2)}`;
     b.sub = `VÁLIDO: 09h ${ddmm(d1)} às 09h ${ddmm(d3)}, hora local`;
     b.paras = ["A tendência é de aumento da instabilidade atmosférica sobre Minas Gerais. Favor acompanhar as próximas atualizações da previsão do tempo."];
     b.mapa = {auto:true, prefixo:PREFIXO.tendencia};

@@ -80,9 +80,9 @@
     ],
     'chuva': [
       { s: '#tabChuva', t: 'Previsão de Chuva', d: 'Mapa de chuva do dia.' },
-      { s: '#tabTend', t: 'Tendência 48h', d: 'Mapa da tendência para os próximos 2 dias.' },
+      { s: '#tabTend', t: 'Tendência', d: 'Mapa da tendência (padrão: os próximos 2 dias).' },
       { s: '#forecastDate', t: 'Data da previsão', d: 'Dia da previsão.' },
-      { s: '#trendDate1', t: '1º e 2º dia', d: 'A validade se ajusta sozinha.' },
+      { s: '#trendDate1', t: 'Dia inicial e número de dias', d: 'Escolha o 1º dia e quantos dias (padrão 2). O título e a validade se ajustam sozinhos.' },
       { s: '#validUntil', t: 'Válido até', d: '09h do dia seguinte. No mapa: VÁLIDO: 09h DD/MM às 09h DD/MM, hora local.' },
       { s: '#levels', t: 'Faixa', d: 'Escolha a faixa de chuva. O maior acumulado fica por cima.' },
       { s: '#drawBtn', t: 'Desenhar área', d: 'Clique ponto a ponto no mapa e dê duplo clique para fechar.' },
@@ -122,8 +122,8 @@
     ],
     'reservatorios': [
       // topo (vale para todas as abas)
-      { s: '#cpcCycle', t: 'Ciclo', d: '00Z (≈3h) ou 06Z (≈9h). Vale para Reservatórios, Tendência e Acumulados.' },
-      { s: '#fonteDados', t: 'Fonte dos dados', d: 'Dado bruto GFS (chuva em mm, NOAA) ou Imagens do CPC. A escolha fica guardada neste navegador.' },
+      { s: '#cpcCycle', t: 'Ciclo', d: '00Z (≈3h) ou 06Z (≈9h). Vale para Reservatórios, Tendência e Acumulados. Os modelos em teste (ECMWF, AIFS, MONAN, WRF) só têm a 00Z.' },
+      { s: '#fonteDados', t: 'Fonte dos dados', d: 'Dado bruto GFS (chuva em mm, NOAA), modelos em teste (ECMWF IFS 0,25° e 0,1°, AIFS, MONAN, WRF; cada um com uma nota) ou Imagens do CPC. A escolha fica guardada neste navegador.' },
       { s: '#legendaChip', t: 'Legenda', d: 'Mapas do GFS: 12 faixas (até > 200 mm) e cores Amarelo → índigo, fixas. Mostra a legenda da aba aberta; em roxo quando ela foi detalhada acima de 200 mm.' },
       { s: '#gat_reserv', t: 'Chuva acima de 200 mm', d: 'Só aparece se o mapa desta aba passar de 200 mm em Minas: máximo, local e áreas. Escolha manter as 12 faixas ou detalhar acima de 200 mm (até o limite escolhido; o recomendado cobre o máximo). Vale só para esta aba.' },
       { s: '#gat_weekly', t: 'Chuva acima de 200 mm', d: 'Só aparece se Week 1 ou Week 2 passar de 200 mm em Minas. Escolha manter as 12 faixas ou detalhar acima de 200 mm. Vale só para os mapas desta aba.' },
@@ -144,6 +144,11 @@
       { s: '#wk1Canvas', t: 'Week 1', d: 'Chuva prevista nos próximos 7 dias.' },
       { s: '#wk2Canvas', t: 'Week 2', d: 'Chuva prevista do 8º ao 14º dia.' },
       { s: '#mesoRainSummary', t: 'Resumo por mesorregião', d: 'Faixa de chuva de cada mesorregião nas duas semanas, para o texto da Tendência.' },
+      // aba Desenho manual (teste, 04/12/2026)
+      { s: '#mnPuxarMod', t: 'Puxar do modelo', d: 'As faixas do modelo carregado no topo viram áreas que você pode editar.' },
+      { s: '#mnPuxarTend', t: 'Puxar da Tendência', d: 'Traz as áreas da Tendência da ferramenta Chuva (salve lá com “Salvar neste navegador”).' },
+      { s: '#mnNiveis', t: 'Faixa e desenho', d: 'Escolha a faixa e desenhe (cliques ou Pincel). Clique numa área para editar, trocar a faixa ou apagar.' },
+      { s: '#mnTabela', t: 'Tabela dos reservatórios', d: 'Faixa em cada reservatório pelas áreas desenhadas (a maior faixa prevalece).' },
       // aba Acumulados
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },
       { s: '#a24Canvas', t: 'Acumulados', d: '24 h, 3 dias e 5 dias a partir da rodada. Cada um tem o seu PNG.' },

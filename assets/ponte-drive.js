@@ -374,7 +374,10 @@
       // 13/11/2026: aba Barragens e municípios (72/96 h)
       { id: 'brPng', nome: 'Barragens/município · figura aberta', tipo: 'PNG', desc: 'Representação escolhida na tela', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       { id: 'brPdf', nome: 'Barragens/município · boletim', tipo: 'PDF', desc: 'Texto, figura e previsão diária', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
-      { id: 'brCsv', nome: 'Barragens/município · tabelas', tipo: 'CSV', desc: 'Chuva por município e por barragem', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' }
+      { id: 'brCsv', nome: 'Barragens/município · tabelas', tipo: 'CSV', desc: 'Chuva por município e por barragem', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
+      // 04/12/2026 (em teste): aba Desenho manual (reservatorios/manual.js)
+      { id: 'mnPng', nome: 'Desenho manual (teste)', tipo: 'PNG', desc: 'Mapa das áreas desenhadas, com os reservatórios', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Puxe do modelo/da Tendência ou desenhe as áreas na aba Desenho manual' },
+      { id: 'mnCsv', nome: 'Desenho manual (teste)', tipo: 'CSV', desc: 'Faixa em cada reservatório', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Puxe do modelo/da Tendência ou desenhe as áreas na aba Desenho manual' }
     ]
   };
   function materiais() {
@@ -421,7 +424,7 @@
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
     'reservatorios': [['#resCanvas', 'Reservatórios'], ['#wk1Canvas', 'Week 1'], ['#wk2Canvas', 'Week 2'],
-      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios']]
+      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios'], ['#mnPrevia img', 'Desenho manual (teste)']]
   };
   // Tempo Severo e Chuva: o "Mapa final" só é desenhado quando aparece na tela; se ainda não foi,
   // a prévia é montada na hora com o mesmo layout (sem o mapa base, que demora a carregar).
@@ -659,7 +662,7 @@
       var tend = fer === 'chuva' && (document.querySelector('#tabTend[aria-selected=true], #tabTend.active, #tabTend.on') || /tend/i.test(String(window.product || '')));
       var base = tend ? valor('trendDate2') : valor('forecastDate'), vu = valor('validUntil');
       if (base && vu && vu.slice(0, 16) !== maisUmDia(base) + 'T09:00')
-        f.push('Válido até: <b>' + esc(br(vu.slice(0, 10)) + ' ' + vu.slice(11, 16)) + '</b> (padrão: 09h do dia ' + esc(br(maisUmDia(base))) + (tend ? ', dia seguinte ao 2º dia' : '') + ').');
+        f.push('Válido até: <b>' + esc(br(vu.slice(0, 10)) + ' ' + vu.slice(11, 16)) + '</b> (padrão: 09h do dia ' + esc(br(maisUmDia(base))) + (tend ? ', dia seguinte ao último dia da tendência' : '') + ').');
     }
     if (fer === 'reservatorios' && document.querySelector('#cpcVersao .warn')) f.push('Imagens do CPC com <b>mais de 36 h</b>. Confira o ciclo e busque de novo.');
     return f;
