@@ -5,6 +5,11 @@ name: Diagnóstico das fontes do Curto Prazo (só leitura, manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      monan_outras:
+        description: "Só explorar as pastas do MONAN 3 km e 5 km"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,5 +26,5 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy python3-fsspec python3-aiohttp python3-requests
       - name: Diagnóstico
         env:
-          SO_MONAN_OUTRAS: "1"
+          SO_MONAN_OUTRAS: ${{ inputs.monan_outras && '1' || '0' }}
         run: python3 scripts/teste/diagnostico_curto_prazo.py
