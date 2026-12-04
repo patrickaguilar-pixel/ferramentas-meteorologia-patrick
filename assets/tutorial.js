@@ -172,10 +172,11 @@
       SALVAR
     ],
     'curto-prazo': [
-      { s: '#cpStatus', t: 'Dados', d: 'GFS e WRF 7 km da rodada 00Z, baixados sozinhos a cada 2 horas.' },
-      { s: '[data-modo]', t: 'Visão', d: 'Por dia (09h às 09h de cada dia) ou Acumulado (24, 48 e 72 h).' },
-      { s: '#cpPeriodo', t: 'Dia ou período', d: 'Escolha o dia (ou o acumulado) do mapa e das tabelas.' },
-      { s: '[data-vista]', t: 'Modelo', d: 'GFS, WRF ou os dois lado a lado (Comparar).' },
+      { s: '#cpStatus', t: 'Dados', d: 'GFS, ECMWF (0,25° e 0,1°), MONAN e WRF da rodada 00Z, baixados sozinhos a cada 2 horas. Avisa se algum modelo estiver numa rodada anterior.' },
+      { s: '[data-modo]', t: 'Visão', d: 'Por dia (09h às 09h de cada dia), Acumulado (24 a 96 h desde o dia 1) ou Intervalo (do dia que quiser ao dia que quiser).' },
+      { s: '#cpPeriodo', t: 'Dia ou período', d: 'Escolha o dia (ou o acumulado) do mapa e das tabelas. São 4 dias.' },
+      { s: '#cpIni', t: 'Intervalo', d: 'Na visão Intervalo: dia inicial e final (ex.: aviso de 05 a 08 = 09h do dia 05 às 09h do dia 08).' },
+      { s: '#cpVistas', t: 'Modelo', d: 'Um modelo de cada vez, ou Comparar: escolha os dois mapas lado a lado.' },
       { s: '#cpMapas', t: 'Mapa', d: 'No layout padrão. A Prévia do mapa mostra em tamanho grande.' },
       { s: '#cpMesoBody', t: 'Mesorregiões', d: 'Faixa predominante, maior faixa e máximo em cada mesorregião.' },
       SALVAR

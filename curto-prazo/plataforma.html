@@ -1,4 +1,4 @@
-<!-- CURTO PRAZO (painel de testes). Ferramenta nova: ainda não existe na plataforma oficial (Apps Script).
+<!-- CURTO PRAZO (painel de testes). 04/12/2026 v0.3: ECMWF, MONAN, 4º dia e Intervalo (só no teste).
      09/11/2026: mesmo visual e organização das outras ferramentas (barra do topo, painéis, OPÇÕES DE SALVAMENTO). -->
 <!doctype html>
 <html lang="pt-BR">
@@ -9,12 +9,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261203a">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261204a">
+<style>
+  /* v0.3: intervalo e comparação */
+  .cpInt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .cpInt label{display:flex;gap:6px;align-items:center;font-size:13px}
+  .cpInt select{font:inherit;padding:4px 6px;border:1px solid var(--line,#d3e4f2);border-radius:6px;background:#fff;color:inherit}
+  #cpVistas button.semdado{opacity:.55}
+</style>
 </head>
 <body>
 <div class="bar">
   <svg class="stripes" viewBox="0 0 218 64" preserveAspectRatio="none" aria-hidden="true"><path d="M42 0H218V64H0Z" fill="#006cbf"/><path d="M42 0H83L40 64H0Z" fill="#a9e0f4"/><path d="M83 0H121L78 64H40Z" fill="#078fd2"/></svg>
-  <h1>Curto Prazo <small>Minas Gerais · chuva prevista GFS e WRF</small></h1>
+  <h1>Curto Prazo <small>Minas Gerais · chuva prevista GFS, ECMWF, MONAN e WRF</small></h1>
   <div class="spacer"></div>
   <div class="actions">
     <button class="btn" id="previewBtn" type="button" disabled>
@@ -22,7 +29,7 @@
       Prévia do mapa</button>
     <!-- arquivos: saem pelo botão OPÇÕES DE SALVAMENTO (assets/ponte-drive.js), que esconde estes botões -->
     <button class="btn primary" id="cpPngA" type="button" disabled>Baixar PNG</button>
-    <button class="btn" id="cpPngB" type="button" disabled hidden>Baixar PNG do WRF</button>
+    <button class="btn" id="cpPngB" type="button" disabled hidden>Baixar PNG do 2º mapa</button>
     <button class="btn" id="cpCsvMeso" type="button" disabled>CSV mesorregiões</button>
     <button class="btn" id="cpCsvCid" type="button" disabled>CSV cidades</button>
   </div>
@@ -30,29 +37,36 @@
 
 <main class="tool">
   <section class="panel">
-    <header><h2>Dados e opções</h2><p class="lede">GFS (NOAA) e WRF 7 km (CPTEC/INPE), rodada 00Z, baixados automaticamente a cada 2 horas.</p></header>
+    <header><h2>Dados e opções</h2><p class="lede">GFS (NOAA), ECMWF IFS 0,25° e 0,1°, MONAN 10 km e WRF 7 km (CPTEC/INPE), rodada 00Z, baixados automaticamente a cada 2 horas.</p></header>
     <div class="secbody">
       <div id="cpStatus" class="stbox">Carregando…</div>
       <div class="r"><button id="cpLoad" class="btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         Carregar dados</button></div>
-      <div><p class="sublbl">Visão</p><span class="grupo"><button type="button" data-modo="dia">Por dia</button><button type="button" data-modo="acum">Acumulado</button></span></div>
-      <div><p class="sublbl" id="cpPeriodoRot">Período</p><span class="grupo" id="cpPeriodo"></span></div>
-      <div><p class="sublbl">Modelo</p><span class="grupo"><button type="button" data-vista="gfs">GFS</button><button type="button" data-vista="wrf">WRF</button><button type="button" data-vista="cmp">Comparar</button></span></div>
+      <div><p class="sublbl">Visão</p><span class="grupo"><button type="button" data-modo="dia">Por dia</button><button type="button" data-modo="acum">Acumulado</button><button type="button" data-modo="int">Intervalo</button></span></div>
+      <div id="cpPeriodoBox"><p class="sublbl" id="cpPeriodoRot">Período</p><span class="grupo" id="cpPeriodo"></span></div>
+      <div id="cpIntervaloBox" hidden><p class="sublbl">Intervalo (escolha o dia inicial e o final)</p>
+        <div class="cpInt"><label>De <select id="cpIni"></select></label><label>até <select id="cpFim"></select></label></div>
+        <p class="hint">Ex.: aviso de 05 a 08 = de 09h do dia 05 às 09h do dia 08.</p></div>
+      <div><p class="sublbl">Modelo</p><span class="grupo" id="cpVistas"></span></div>
+      <div id="cpCmpBox" hidden><p class="sublbl">Comparar</p>
+        <div class="cpInt"><label>Mapa 1 <select id="cpCmpA"></select></label><label>Mapa 2 <select id="cpCmpB"></select></label></div></div>
       <div class="checks"><label><input id="cpCidades" type="checkbox" checked> Cidades de referência</label></div>
       <p class="hint">Escala: <span id="cpEscala"></span></p>
     </div>
     <details class="sec">
       <summary>Como é calculado</summary>
       <div class="secbody">
-        <p>Os períodos começam às <b>09h (hora local)</b> do dia da rodada: 24 h = 09h a 09h do dia seguinte; 48 h e 72 h acumulam a partir do mesmo horário.</p>
-        <p>Em <b>Por dia</b>, cada dia aparece separado (Dia 2 = 48 h − 24 h; Dia 3 = 72 h − 48 h).</p>
-        <p>Os dois modelos passam pela mesma rotina: mesma grade de exibição (0,05°), mesma escala e mesmo cálculo das tabelas. O WRF tem grade de 7 km e o GFS de ~27 km: parte da diferença nos máximos vem da resolução.</p>
+        <p>Os dias vão das <b>09h às 09h (hora local)</b>; o dia 1 começa às 09h do dia da rodada 00Z. São 4 dias (96 h).</p>
+        <p>Cada modelo traz a chuva acumulada desde as 09h do dia 1 (24, 48, 72 e 96 h). Qualquer período sai da diferença entre dois acumulados: <b>Por dia</b> (Dia 2 = 48 h − 24 h…), <b>Acumulado</b> (desde o dia 1) e <b>Intervalo</b> (do dia inicial ao final, ex.: do dia 2 ao dia 4 = 96 h − 24 h).</p>
+        <p>Os dias são datas: se um modelo ainda estiver na rodada do dia anterior, o mesmo dia é lido mais adiante na rodada dele (até onde ela alcança), e a caixa de dados avisa.</p>
+        <p>Todos os modelos passam pela mesma rotina: mesma grade de exibição (0,05°), mesma escala e mesmo cálculo das tabelas. Resoluções: GFS e ECMWF 0,25° (~27 km), ECMWF 0,1° (~9 km), MONAN 10 km e WRF 7 km. Parte da diferença nos máximos vem da resolução.</p>
+        <p>ECMWF: dados abertos do ECMWF (licença CC BY 4.0), citados nos créditos do mapa. MONAN: modelo do CPTEC/INPE (chuva convectiva + de grande escala).</p>
       </div>
     </details>
     <details class="sec">
-      <summary>Sobre esta versão <small>v0.2</small></summary>
-      <div class="secbody"><p>Mapas lado a lado, tabelas por mesorregião e por cidade. Os arquivos saem pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
+      <summary>Sobre esta versão <small>v0.3</small></summary>
+      <div class="secbody"><p>v0.3 (04/12/2026): ECMWF (0,25° e 0,1°) e MONAN; 4º dia; Intervalo; comparar quaisquer dois modelos; título do mapa com as datas (o modelo vai nos créditos); tabelas com uma coluna por modelo no período escolhido.</p><p>Mapas lado a lado, tabelas por mesorregião e por cidade. Os arquivos saem pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
     </details>
   </section>
 
@@ -62,23 +76,23 @@
   </section>
 
   <section class="panel full">
-    <header><h2>Mesorregiões</h2><p class="lede">Valores <strong id="cpTabModo"></strong>. Faixa predominante (área maior) na grade comum de 0,05°; abaixo, a maior faixa local e o máximo em mm na mesorregião.</p></header>
+    <header><h2>Mesorregiões</h2><p class="lede">Chuva <strong id="cpTabModo"></strong>, um modelo por coluna. Faixa predominante (área maior) na grade comum de 0,05°; abaixo, a maior faixa local e o máximo em mm na mesorregião.</p></header>
     <div class="scroll"><table><thead id="cpMesoHead"></thead><tbody id="cpMesoBody"></tbody></table></div>
   </section>
 
   <section class="panel full">
-    <header><h2>Cidades de referência</h2><p class="lede">Valores <strong id="cpTabModo2"></strong>. Interpolação bilinear na grade original de cada modelo, nas coordenadas das 25 cidades usadas na Previsão.</p></header>
+    <header><h2>Cidades de referência</h2><p class="lede">Chuva <strong id="cpTabModo2"></strong>, em mm. Interpolação bilinear na grade original de cada modelo, nas coordenadas das 25 cidades usadas na Previsão.</p></header>
     <div class="scroll"><table><thead id="cpCidHead"></thead><tbody id="cpCidBody"></tbody></table></div>
   </section>
 </main>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261118c';</script>
-<script src="../previsao/data/geo.js?v=teste-20261203a"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261203a"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261203a"></script>
-<script src="../curto-prazo/meso.js?v=teste-20261203a"></script>
-<script src="../curto-prazo/app.js?v=teste-20261203a"></script>
-<script src="../assets/ponte-drive.js?v=teste-20261203a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261203a"></script>   <!-- Planner da semana + Sugestões -->
+<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261204a';</script>
+<script src="../previsao/data/geo.js?v=teste-20261204a"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261204a"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261204a"></script>
+<script src="../curto-prazo/meso.js?v=teste-20261204a"></script>
+<script src="../curto-prazo/app.js?v=teste-20261204a"></script>
+<script src="../assets/ponte-drive.js?v=teste-20261204a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261204a"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>

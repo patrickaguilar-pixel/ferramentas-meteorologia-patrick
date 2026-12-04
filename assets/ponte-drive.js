@@ -328,8 +328,8 @@
     ],
     // ferramentas novas (09/11/2026)
     'curto-prazo': [
-      { id: 'cpPngA', nome: 'Mapa de chuva', tipo: 'PNG', desc: 'Modelo e período da tela (no Comparar: GFS)', precisa: 'Clique em “Carregar dados”' },
-      { id: 'cpPngB', nome: 'Mapa de chuva (WRF)', tipo: 'PNG', desc: 'Só no Comparar', precisa: 'Clique em “Carregar dados”' },
+      { id: 'cpPngA', nome: 'Mapa de chuva', tipo: 'PNG', desc: 'Modelo e período da tela (no Comparar: mapa 1)', precisa: 'Clique em “Carregar dados”' },
+      { id: 'cpPngB', nome: 'Mapa de chuva (mapa 2)', tipo: 'PNG', desc: 'Só no Comparar', precisa: 'Clique em “Carregar dados”' },
       { id: 'cpCsvMeso', nome: 'Tabela das mesorregiões', tipo: 'CSV', precisa: 'Clique em “Carregar dados”' },
       { id: 'cpCsvCid', nome: 'Tabela das cidades', tipo: 'CSV', precisa: 'Clique em “Carregar dados”' }
     ],
@@ -416,7 +416,7 @@
     'tempo-severo': [[null, 'Mapa final', layoutAoVivo]],   // 09/11: sem o painel na tela, monta na hora
     'chuva': [[null, 'Mapa final', layoutAoVivo]],   // 09/11: sem o painel na tela, monta na hora
     'alertas': [['#mapSvg', 'Mapa de alertas'], ['#relPages .a4 svg', 'Relatório (página 1)']],
-    'curto-prazo': [['#cpMapaA img', 'Mapa'], ['#cpMapaB img', 'WRF']],
+    'curto-prazo': [['#cpMapaA img', 'Mapa'], ['#cpMapaB img', 'Mapa 2 (Comparar)']],
     'umidade-minima': [['#urMapa img', 'Mapa de umidade mínima'], ['#relCanvas', 'Relatório (página 1)']],
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
