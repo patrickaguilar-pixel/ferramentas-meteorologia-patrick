@@ -508,7 +508,7 @@ function criarEditorAreas(o){
     map.fitBounds(meso.getBounds(), { padding: [20, 20] });
     var css = document.createElement('style');
     css.textContent = '.leaflet-tooltip.lm-cidade{background:transparent;border:0;box-shadow:none;padding:0;color:#092b6a;font:700 12px Arial,"Liberation Sans",Helvetica,sans-serif;text-shadow:1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,0 -1px 0 #fff}.leaflet-tooltip.lm-cidade:before{display:none}' +
-      '.leaflet-tooltip.mn-sig{background:#fff;border:1px solid #b42318;border-radius:4px;box-shadow:none;padding:0 3px;color:#b42318;font:800 11px Arial,Helvetica,sans-serif}.leaflet-tooltip.mn-sig:before{display:none}' +
+      '.leaflet-tooltip.mn-sig{background:transparent;border:0;box-shadow:none;padding:0;color:#1f2328;font:700 12px Arial,"Liberation Sans",Helvetica,sans-serif;text-shadow:1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,0 -1px 0 #fff}.leaflet-tooltip.mn-sig:before{display:none}' +
       '.mn-leg{background:rgba(255,255,255,.94);border:1px solid #9fb6d6;border-radius:8px;padding:7px 9px;font:12px Arial,Helvetica,sans-serif;color:#0f2a4a;box-shadow:0 1px 6px rgba(0,0,0,.15);line-height:1.5}' +
       '.mn-leg b{display:block;margin-bottom:3px}.mn-leg i{display:inline-block;width:14px;height:11px;border:1px solid rgba(0,0,0,.25);border-radius:2px;margin-right:6px;vertical-align:-1px}';
     document.head.appendChild(css);
@@ -551,9 +551,10 @@ function criarEditorAreas(o){
     $('mnBarrBox').hidden = P !== 'barragens'; $('mnMunBox').hidden = P !== 'municipio';
     $('mnReservLbl').textContent = P === 'barragens' ? 'Nomes das barragens' : 'Reservatórios (siglas)';
     $('mnReservLbl').parentElement.hidden = P === 'municipio';
-    if (P === 'reservatorios') API.RESERVOIRS.forEach(function (r) {
-      L.circleMarker([r[3], r[2]], { pane: 'mnRes', interactive: false, radius: 3.2, color: '#b42318', weight: 1.2, fillColor: '#fff', fillOpacity: 1 })
-        .bindTooltip(r[1], { permanent: true, direction: 'right', offset: [4, 0], className: 'mn-sig' }).addTo(pontosLayer);
+    if (P === 'reservatorios') API.RESERVOIRS.forEach(function (r) {   // como nos mapas da ferramenta: ponto vermelho e a sigla ao lado
+      var lado = API.LADO_RES[r[1]], dir = lado === 'esquerda' ? 'left' : lado === 'acima' ? 'top' : 'right';
+      L.circleMarker([r[3], r[2]], { pane: 'mnRes', interactive: false, radius: 3.6, color: '#fff', weight: 1, fillColor: '#e60000', fillOpacity: 1 })
+        .bindTooltip(r[1], { permanent: true, direction: dir, offset: dir === 'left' ? [-4, 0] : dir === 'top' ? [0, -3] : [4, 0], className: 'mn-sig' }).addTo(pontosLayer);
     });
     if (P === 'barragens') {
       var bs = barragensSel();
