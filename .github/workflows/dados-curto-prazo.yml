@@ -1,8 +1,9 @@
-name: Dados do Curto Prazo (GFS e WRF, 24/48/72 h)
+name: Dados do Curto Prazo (GFS, WRF, ECMWF, MONAN; 24/48/72/96 h)
 
-# Baixa a chuva prevista do GFS (NOAA/NCEP, NOMADS) e do WRF 7 km (CPTEC/INPE) só para
-# a região de MG, na janela 09h–09h hora local (12Z–12Z), e grava um JSON com a mesma
-# estrutura para cada modelo em curto-prazo/dados/<gfs|wrf>.json.
+# Baixa a chuva prevista do GFS (NOAA/NCEP, NOMADS), do WRF 7 km e do MONAN 10 km (CPTEC/INPE)
+# e do ECMWF IFS 0,25° e 0,1° (dados abertos, data.ecmwf.int) só para a região de MG, na janela
+# 09h–09h hora local (12Z–12Z), e grava um JSON com a mesma estrutura para cada modelo em
+# curto-prazo/dados/<gfs|wrf|ecmwf|ecmwf01|monan>.json.
 # Ferramenta nova e separada: não mexe nos dados de Reservatórios/Tendência.
 # Só faz commit quando muda alguma coisa. Nada de senha ou chave.
 
@@ -15,6 +16,10 @@ on:
         description: "Refazer a rodada mais recente mesmo que já exista"
         type: boolean
         default: false
+      modelos:
+        description: "Só estes modelos (ex.: ecmwf,monan). Vazio = todos"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths:
@@ -31,20 +36,21 @@ concurrency:
 jobs:
   baixar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       # ação oficial do GitHub, fixada pelo commit (v4.2.2) para não mudar sem aviso
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Instalar o ecCodes (leitor de GRIB do ECMWF, pelo apt do Ubuntu)
+      - name: Instalar o ecCodes (GRIB) e o h5py (NetCDF-4 do MONAN), pelo apt do Ubuntu
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libeccodes-tools
+          sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy
           grib_ls -V | head -2
 
-      - name: Baixar e processar GFS e WRF
+      - name: Baixar e processar os modelos
         env:
           REPROCESSAR: ${{ inputs.reprocessar && '1' || '0' }}
+          MODELOS: ${{ inputs.modelos }}
         run: python3 -I scripts/baixar_curto_prazo.py curto-prazo/dados
 
       - name: Gravar se mudou

@@ -1,44 +1,50 @@
 #!/usr/bin/env python3
-"""Curto Prazo: baixa a chuva prevista do GFS (NOAA) e do WRF 7 km (CPTEC/INPE) e grava,
-para cada modelo, um JSON com a MESMA estrutura (curto-prazo/dados/<gfs|wrf>.json).
+"""Curto Prazo: baixa a chuva prevista de 5 modelos e grava, para cada um, um JSON com a MESMA
+estrutura (curto-prazo/dados/<gfs|wrf|ecmwf|ecmwf01|monan>.json).
+
+  gfs      GFS 0,25° (NOAA/NCEP)                 NOMADS, filtro oficial (só APCP e só o recorte de MG)
+  wrf      WRF 7 km (CPTEC/INPE)                 dataserver, inventário .inv + byte-range
+  ecmwf    ECMWF IFS 0,25° (dados abertos)       data.ecmwf.int, índice .index + byte-range  (04/12/2026)
+  ecmwf01  ECMWF IFS 0,1° (~9 km, dados abertos) data.ecmwf.int, pasta ifs/0p1, arquivo -sfc  (04/12/2026)
+  monan    MONAN 10 km (CPTEC/INPE)              dataserver, NetCDF-4/HDF5 global de 5,1 GB por horário;
+           lê só o bloco de MG de rainc + rainnc por byte-range (~6 MB por horário)        (04/12/2026)
 
 Janela (igual à validade dos mapas: "VÁLIDO: 09h DD/MM às 09h DD/MM, hora local")
   Rodada 00Z do dia D.  12Z = 09h em Brasília.
     24h = 12Z D -> 12Z D+1   (f036 - f012)
     48h = 12Z D -> 12Z D+2   (f060 - f012)
     72h = 12Z D -> 12Z D+3   (f084 - f012)
-  Os dois modelos trazem a chuva acumulada desde o início da rodada (APCP 0-XX h);
-  a chuva da janela é a diferença entre dois acumulados.
+    96h = 12Z D -> 12Z D+4   (f108 - f012)   (4º dia, 04/12/2026)
+  Todos os modelos trazem a chuva acumulada desde o início da rodada; a chuva da janela é a
+  diferença entre dois acumulados. Qualquer intervalo de dias (ex.: do dia 2 ao dia 4) sai da
+  diferença entre dois destes acumulados, na página.
+  Unidades: APCP (GFS, WRF) em kg m-2 = mm; tp do ECMWF em metros (x 1000); MONAN em mm.
 
-De onde vem (só estes dois endereços; redirecionamento para fora é recusado)
-  GFS: https://nomads.ncep.noaa.gov  filtro oficial filter_gfs_0p25.pl, só APCP e só o recorte de MG.
-  WRF: https://dataserver.cptec.inpe.br  .../wrf/ams_07km/brutos/AAAA/MM/DD/HH/WRF_cpt_07KM_<rodada>_<validade>.grib2
-       Primeiro o inventário (.inv, texto pequeno); depois só o trecho do GRIB2 com a APCP,
-       por "byte-range" (o servidor tem de responder 206; se responder o arquivo inteiro, para).
-
-Estrutura do JSON (igual para os dois modelos)
-  modelo, fonte, ciclo, data_ciclo, rodada_utc, baixado_em, unidade "mm", janela,
+Estrutura do JSON (igual para todos os modelos; versao 2 = com 96h)
+  versao, modelo, fonte, ciclo, data_ciclo, rodada_utc, baixado_em, unidade "mm", janela,
   grade {lat0 (norte), lon0 (oeste), dlat, dlon (graus, positivos), nlat, nlon}  -> regular, linhas do norte para o sul
-  produtos {"24h"|"48h"|"72h": {de_utc, ate_utc, inicio_local, fim_local, max_mm, mm: [[...], ...]}}
-  arquivos [{h, bytes, sha256}]
+  produtos {"24h"|"48h"|"72h"|"96h": {de_utc, ate_utc, inicio_local, fim_local, max_mm, mm: [[...], ...]}}
+  arquivos [{h, bytes, sha256}]   (MONAN: bytes lidos e sha256 do recorte)
 
-Cuidados (os mesmos do GFS de Reservatórios, mais os do byte-range)
-  - Cada mensagem tem de ser um GRIB2 completo ("GRIB" ... "7777") e menor que o limite.
-  - ecCodes (ECMWF) lê a mensagem; confere que é APCP pela tabela da OMM (0/1/8, acumulado)
-    e que o período é exatamente 0-XX h.
-  - Grade regular (lat/lon) e igual em todos os arquivos do modelo.
-  - Valores finitos, sem negativos, limites físicos; 24h <= 48h <= 72h em todos os pontos;
-    o acumulado desde 0 h nunca diminui (f012 <= f036 <= f060 <= f084).
-  - Um modelo que falhar não afeta o outro; o JSON anterior continua até chegar uma rodada nova válida.
+Cuidados
+  - Só os endereços de cada modelo; redirecionamento para fora é recusado; byte-range exige 206
+    e Content-Range exato (nunca baixa o arquivo inteiro).
+  - GRIB2 completo ("GRIB" ... "7777"); ecCodes confere o parâmetro (APCP 0/1/8 ou tp 0/1/193 do ECMWF,
+    acumulado), a unidade e que o período é exatamente 0-XX h.
+  - MONAN: confere unidade "mm", grade regular de 0,1°, latitudes crescentes, valor de preenchimento.
+  - Grade regular e igual em todos os horários do modelo; valores finitos, sem negativos, limites
+    físicos; 24h <= 48h <= 72h <= 96h; o acumulado desde 0 h nunca diminui.
+  - Um modelo que falhar não afeta os outros; o JSON anterior continua até chegar uma rodada nova válida.
   - Grava em arquivo temporário e troca de uma vez (a página nunca vê um JSON pela metade).
-  - curto-prazo/dados/status.json registra o resultado da última tentativa de cada modelo
-    (para a página e para a conferência); só é regravado quando o resultado muda.
+  - curto-prazo/dados/status.json registra o resultado da última tentativa de cada modelo.
 
 Uso: python3 -I scripts/baixar_curto_prazo.py curto-prazo/dados
      REPROCESSAR=1 refaz a rodada mais recente mesmo que já exista.
+     MODELOS=gfs,ecmwf  roda só esses (padrão: todos).
 """
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -53,14 +59,14 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-UA = "SIMGE-IGAM ferramentas-meteorologia (GitHub Actions; dados publicos GFS/NOMADS e WRF/CPTEC)"
+UA = "SIMGE-IGAM ferramentas-meteorologia (GitHub Actions; dados publicos GFS/NOMADS, WRF e MONAN/CPTEC, ECMWF open data)"
 CICLO = "00"
-HORAS = [12, 36, 60, 84]                       # acumulados desde 0 h usados nas janelas
-PRODUTOS = {"24h": (12, 36), "48h": (12, 60), "72h": (12, 84)}
-# recorte comum aos dois modelos (MG inteira com ~0,5° de folga para a interpolação nas bordas)
+HORAS = [12, 36, 60, 84, 108]                  # acumulados desde 0 h usados nas janelas
+PRODUTOS = {"24h": (12, 36), "48h": (12, 60), "72h": (12, 84), "96h": (12, 108)}
+# recorte comum a todos os modelos (MG inteira com ~0,5° de folga para a interpolação nas bordas)
 CAIXA = {"oeste": -52.0, "leste": -39.0, "norte": -13.5, "sul": -23.5}
-LIMITE_JANELA_MM = {"24h": 600.0, "48h": 1000.0, "72h": 1500.0}
-LIMITE_ACUM_MM = 2000.0
+LIMITE_JANELA_MM = {"24h": 600.0, "48h": 1000.0, "72h": 1500.0, "96h": 2000.0}
+LIMITE_ACUM_MM = 2500.0
 TOL_MM = 0.3
 BRT = timezone(timedelta(hours=-3))           # Brasília (sem horário de verão desde 2019)
 
@@ -75,6 +81,18 @@ WRF_BASE = "https://dataserver.cptec.inpe.br/dataserver_modelos/wrf/ams_07km/bru
 WRF_TAM_MAX = 40 * 1024 * 1024                # uma mensagem APCP da América do Sul a 7 km tem poucos MB
 WRF_INV_MAX = 2 * 1024 * 1024
 WRF_ATRASO_H = 3.0
+
+ECMWF_HOST = "data.ecmwf.int"
+ECMWF_BASE = "https://data.ecmwf.int/forecasts"
+ECMWF_TAM_MAX = 24 * 1024 * 1024              # tp global: ~0,6 MB (0,25°) e ~2,4 MB (0,1°)
+ECMWF_IDX_MAX = 2 * 1024 * 1024
+ECMWF_ATRASO_H = {"0p25": 7.0, "0p1": 9.0}    # o 0,1° sai ~2 h depois do 0,25°
+
+MONAN_HOST = "dataserver.cptec.inpe.br"
+MONAN_BASE = "https://dataserver.cptec.inpe.br/dataserver_modelos/monan/10km/brutos"
+MONAN_BLOCO = 1024 * 1024
+MONAN_LIMITE = 96 * 1024 * 1024               # nunca lê mais que isto de um arquivo de 5,1 GB
+MONAN_ATRASO_H = 9.0
 PAUSA_S = 1.5
 
 
@@ -143,10 +161,16 @@ def executar(args, timeout=300):
 FATOR_H = {"m": 1 / 60, "0": 1 / 60, "h": 1, "1": 1, "D": 24, "d": 24, "2": 24, "3h": 3, "10": 3, "6h": 6, "11": 6, "12h": 12, "12": 12}
 
 
+# parâmetros de chuva aceitos (disciplina, categoria, número, processamento estatístico) e o fator para mm
+PRECIP = {("0", "1", "8", "1"): "APCP (OMM)", ("0", "1", "193", "1"): "tp (ECMWF)"}
+FATOR_UNIDADE = {"kg m**-2": 1.0, "kg m-2": 1.0, "kg/m2": 1.0, "mm": 1.0, "m": 1000.0}
+
+
 def ler_apcp(caminho, inicio_h, fim_h):
-    """Lê a mensagem APCP de 'inicio_h' a 'fim_h' horas e devolve (grade, matriz) já recortada na CAIXA."""
+    """Lê a chuva acumulada de 'inicio_h' a 'fim_h' horas (APCP do GFS/WRF ou tp do ECMWF) e devolve
+    (grade, matriz em mm) já recortada na CAIXA."""
     chaves = ("count,discipline,parameterCategory,parameterNumber,typeOfStatisticalProcessing,"
-              "stepUnits,startStep,endStep,gridType,Ni,Nj")
+              "stepUnits,startStep,endStep,gridType,Ni,Nj,units")
     info = json.loads(executar(["grib_ls", "-j", "-p", chaves, caminho]))
     msgs = info.get("messages", []) if isinstance(info, dict) else info
     achou, vistos = None, []
@@ -154,7 +178,7 @@ def ler_apcp(caminho, inicio_h, fim_h):
         if isinstance(m, list):
             m = {d["key"]: d["value"] for d in m}
         if (str(m.get("discipline")), str(m.get("parameterCategory")), str(m.get("parameterNumber")),
-                str(m.get("typeOfStatisticalProcessing"))) != ("0", "1", "8", "1"):
+                str(m.get("typeOfStatisticalProcessing"))) not in PRECIP:
             continue
         u = str(m.get("stepUnits", "h"))
         if u not in FATOR_H:
@@ -164,22 +188,31 @@ def ler_apcp(caminho, inicio_h, fim_h):
         if abs(ini - inicio_h) < 1e-6 and abs(fim - fim_h) < 1e-6:
             achou = m
     if achou is None:
-        raise ValueError(f"APCP {inicio_h}-{fim_h} h não encontrada (períodos no arquivo: {vistos})")
+        raise ValueError(f"chuva acumulada {inicio_h}-{fim_h} h não encontrada (períodos no arquivo: {vistos})")
     if achou.get("gridType") != "regular_ll":
         raise ValueError(f"grade '{achou.get('gridType')}' não suportada (esperado regular_ll)")
+    unidade = str(achou.get("units", ""))
+    if unidade not in FATOR_UNIDADE:
+        raise ValueError(f"unidade da chuva desconhecida: {unidade!r}")
+    fator = FATOR_UNIDADE[unidade]
     ni, nj = int(achou["Ni"]), int(achou["Nj"])
-    txt = executar(["grib_get_data", "-w", f"count={achou['count']}", "-F", "%.3f", caminho])
+    # leitura em fluxo: a grade global de 0,1° tem 6,5 milhões de pontos
+    proc = subprocess.Popen(["grib_get_data", "-w", f"count={achou['count']}", "-F", "%.7g", caminho],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     pts, total = [], 0
-    for linha in txt.splitlines():
+    for linha in proc.stdout:
         p = linha.split()
         if len(p) != 3 or p[0][:1].isalpha():
             continue
         total += 1
-        la, lo, v = float(p[0]), float(p[1]), float(p[2])
+        la, lo = float(p[0]), float(p[1])
         if lo > 180:
             lo -= 360
         if CAIXA["oeste"] - 1e-6 <= lo <= CAIXA["leste"] + 1e-6 and CAIXA["sul"] - 1e-6 <= la <= CAIXA["norte"] + 1e-6:
-            pts.append((la, lo, v))
+            pts.append((la, lo, float(p[2]) * fator))
+    err = proc.stderr.read()
+    if proc.wait(timeout=600) != 0:
+        raise RuntimeError(f"grib_get_data falhou: {err.strip()[:300]}")
     if total != ni * nj:
         raise ValueError(f"número de pontos inesperado ({total} em vez de {ni}x{nj})")
     if not pts:
@@ -207,7 +240,7 @@ def montar(pts):
             raise ValueError("valor não numérico na grade")
         if v < -0.05 or v > LIMITE_ACUM_MM:
             raise ValueError(f"valor fora do limite físico: {v}")
-        m[ia[round(a, 4)]][io[round(o, 4)]] = max(0.0, v)
+        m[ia[round(a, 4)]][io[round(o, 4)]] = round(max(0.0, v), 3)
     if any(x is None for linha in m for x in linha):
         raise ValueError("grade com pontos faltando")
     grade = {"lat0": la[0], "lon0": lo[0], "dlat": round(dlat, 6), "dlon": round(dlon, 6), "nlat": len(la), "nlon": len(lo)}
@@ -312,22 +345,209 @@ def wrf_baixar(run, h):
     return _tentar(f, f"WRF f{h:03d} GRIB"), alvo["linha"]
 
 
+# ---------------------------------------------------------------- ECMWF IFS (dados abertos)
+def baixar_trecho(url, host, ini, fim, limite, descricao):
+    """Baixa só os bytes ini..fim (inclusive). Exige 206 e Content-Range exato."""
+    if fim < ini or fim - ini + 1 > limite:
+        raise ValueError(f"{descricao}: trecho {ini}-{fim} fora do limite")
+    def f():
+        with _abrir(url, host, {"Range": f"bytes={ini}-{fim}"}) as r:
+            if r.status != 206:
+                raise ValueError(f"servidor respondeu {r.status} em vez de 206 (byte-range): não baixo o arquivo inteiro")
+            cr = r.headers.get("Content-Range", "")
+            if not cr.startswith(f"bytes {ini}-{fim}/"):
+                raise ValueError(f"Content-Range inesperado: {cr!r} (esperado bytes {ini}-{fim}/…; não aceito por segurança — 206)")
+            dados = r.read(limite + 1)
+        if len(dados) != fim - ini + 1:
+            raise ValueError(f"tamanho recebido {len(dados)} diferente do pedido {fim - ini + 1}")
+        return dados
+    return _tentar(f, descricao)
+
+
+def ecmwf_baixar(run, h, res):
+    """IFS 00Z: lê o índice (.index, uma linha JSON por mensagem) e baixa só a mensagem 'tp' do passo h."""
+    suf = "-oper-fc" if res == "0p25" else "-oper-fc-sfc"      # no 0,1° superfície e níveis vêm em arquivos separados
+    base = f"{ECMWF_BASE}/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{h}h{suf}"
+    def ler_idx():
+        with _abrir(base + ".index", ECMWF_HOST) as r:
+            t = r.read(ECMWF_IDX_MAX + 1)
+        if len(t) > ECMWF_IDX_MAX:
+            raise ValueError("índice maior que o limite")
+        return t.decode("utf-8")
+    regs = []
+    for ln in _tentar(ler_idx, f"ECMWF {res} f{h:03d} .index").splitlines():
+        if ln.strip():
+            try:
+                regs.append(json.loads(ln))
+            except ValueError:
+                raise ValueError(f"ECMWF {res} f{h:03d}: linha do índice ilegível: {ln[:120]!r}")
+    cand = [r for r in regs if r.get("param") == "tp" and r.get("levtype") == "sfc" and str(r.get("step")) == str(h)
+            and r.get("type") == "fc" and r.get("stream") == "oper" and r.get("date") == f"{run:%Y%m%d}"
+            and r.get("time") == f"{run:%H}00"]
+    if len(cand) != 1:
+        raise ValueError(f"ECMWF {res} f{h:03d}: esperava 1 'tp' no índice, achei {len(cand)}")
+    o, n = int(cand[0]["_offset"]), int(cand[0]["_length"])
+    dados = baixar_trecho(base + ".grib2", ECMWF_HOST, o, o + n - 1, ECMWF_TAM_MAX, f"ECMWF {res} f{h:03d} GRIB")
+    checar_grib(dados, ECMWF_TAM_MAX)
+    return dados, f"f{h:03d}: tp offset {o} tamanho {n}"
+
+
+# ---------------------------------------------------------------- MONAN 10 km (CPTEC/INPE)
+class ArquivoRemoto(io.RawIOBase):
+    """Arquivo HTTP lido por pedaços (byte-range), para o h5py abrir só o que precisa.
+    Blocos de 1 MB guardados em memória; nunca lê mais que MONAN_LIMITE."""
+
+    def __init__(self, url, host, limite=None, bloco=None):
+        super().__init__()
+        self.url, self.host = url, host
+        self.limite, self.bloco = limite or MONAN_LIMITE, bloco or MONAN_BLOCO
+        self.pos, self.lidos, self.cache = 0, 0, {}
+        def tam():
+            with _abrir(url, host, {"Range": "bytes=0-0"}) as r:
+                if r.status != 206:
+                    raise ValueError(f"servidor respondeu {r.status} em vez de 206 (byte-range)")
+                cr = r.headers.get("Content-Range", "")
+                m = re.fullmatch(r"bytes 0-0/(\d+)", cr.strip())
+                if not m:
+                    raise ValueError(f"Content-Range inesperado: {cr!r} (206)")
+                r.read(2)
+                return int(m.group(1))
+        self.tamanho = _tentar(tam, "MONAN tamanho")
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, off, whence=0):
+        self.pos = off if whence == 0 else self.pos + off if whence == 1 else self.tamanho + off
+        return self.pos
+
+    def _bloco(self, k):
+        if k not in self.cache:
+            ini = k * self.bloco
+            fim = min(ini + self.bloco, self.tamanho) - 1
+            if self.lidos + (fim - ini + 1) > self.limite:
+                raise ValueError(f"MONAN: leitura passaria de {self.limite // 1048576} MB (estrutura do arquivo mudou?)")
+            self.cache[k] = baixar_trecho(self.url, self.host, ini, fim, self.bloco, f"MONAN bloco {k}")
+            self.lidos += fim - ini + 1
+        return self.cache[k]
+
+    def readinto(self, b):
+        n = min(len(b), max(0, self.tamanho - self.pos))
+        feito = 0
+        while feito < n:
+            k, off = divmod(self.pos + feito, self.bloco)
+            pedaco = self._bloco(k)[off:off + n - feito]
+            b[feito:feito + len(pedaco)] = pedaco
+            feito += len(pedaco)
+        self.pos += n
+        return n
+
+
+def monan_ler(run, h):
+    """Soma rainc + rainnc (mm, acumulados desde o início da rodada) no recorte de MG.
+    Devolve (grade, matriz, registro de arquivo)."""
+    import h5py            # python3-h5py (apt), só para o MONAN
+    import numpy as np
+    nome = f"MONAN_DIAG_G_POS_GFS_{run:%Y%m%d%H}_{run + timedelta(hours=h):%Y%m%d%H}.00.00.x5898242L55.nc"
+    url = f"{MONAN_BASE}/{run:%Y/%m/%d/%H}/{nome}"
+    raw = ArquivoRemoto(url, MONAN_HOST)
+    with h5py.File(raw, "r") as f:
+        for v in ("latitude", "longitude", "rainc", "rainnc"):
+            if v not in f:
+                raise ValueError(f"MONAN f{h:03d}: variável '{v}' ausente")
+        la = np.asarray(f["latitude"][:], dtype="float64")
+        lo = np.asarray(f["longitude"][:], dtype="float64")
+        for nome_v, eixo in (("latitude", la), ("longitude", lo)):
+            d = np.diff(eixo)
+            if eixo.ndim != 1 or eixo.size < 100 or not np.all(np.abs(d - d.mean()) < 1e-3) or d.mean() <= 0:
+                raise ValueError(f"MONAN f{h:03d}: {nome_v} não é regular e crescente")
+        lo = np.where(lo > 180, lo - 360, lo)
+        iy = np.where((la >= CAIXA["sul"] - 1e-3) & (la <= CAIXA["norte"] + 1e-3))[0]
+        ix = np.where((lo >= CAIXA["oeste"] - 1e-3) & (lo <= CAIXA["leste"] + 1e-3))[0]
+        if iy.size < 10 or ix.size < 10 or np.any(np.diff(iy) != 1) or np.any(np.diff(ix) != 1):
+            raise ValueError(f"MONAN f{h:03d}: recorte de MG inválido")
+        tot = None
+        for v in ("rainc", "rainnc"):
+            d = f[v]
+            un = d.attrs.get("units", b"")
+            un = un.decode() if isinstance(un, bytes) else str(un)
+            if un.strip() != "mm":
+                raise ValueError(f"MONAN f{h:03d}: unidade de {v} é {un!r} (esperado mm)")
+            if d.ndim != 3 or d.shape[0] != 1 or d.shape[1:] != (la.size, lo.size):
+                raise ValueError(f"MONAN f{h:03d}: {v} com dimensões {d.shape}")
+            a = np.asarray(d[0, iy[0]:iy[-1] + 1, ix[0]:ix[-1] + 1], dtype="float64")
+            if not np.all(np.isfinite(a)) or np.any(np.abs(a) > 1e20):
+                raise ValueError(f"MONAN f{h:03d}: {v} com valor ausente (preenchimento) em MG")
+            tot = a if tot is None else tot + a
+    pts = [(float(la[iy[0] + y]), float(lo[ix[0] + x]), float(tot[y, x])) for y in range(tot.shape[0]) for x in range(tot.shape[1])]
+    g, m = montar([(round(a, 4), round(o, 4), v) for a, o, v in pts])
+    reg = {"h": h, "bytes": raw.lidos, "sha256": hashlib.sha256(np.ascontiguousarray(tot, dtype="<f4").tobytes()).hexdigest()}
+    return g, m, reg
+
+
+# ---------------------------------------------------------------- modelos
+# chave do JSON: nome, fonte (texto do JSON), atraso mínimo depois das 00Z para começar a tentar, e como obter
+# a chuva acumulada 0-h (grade, matriz em mm, registro do arquivo, linha do inventário ou None)
+def _grib(dados, h, tmp, linha=None):
+    cam = os.path.join(tmp, f"f{h:03d}.grib2")
+    with open(cam, "wb") as f:
+        f.write(dados)
+    g, m = ler_apcp(cam, 0, h)
+    return g, m, {"h": h, "bytes": len(dados), "sha256": hashlib.sha256(dados).hexdigest()}, linha
+
+
+def obter_gfs(run, h, tmp):
+    return _grib(gfs_baixar(run.date(), h), h, tmp)
+
+
+def obter_wrf(run, h, tmp):
+    dados, linha = wrf_baixar(run, h)
+    return _grib(dados, h, tmp, linha)
+
+
+def obter_ecmwf(res):
+    def obter(run, h, tmp):
+        dados, linha = ecmwf_baixar(run, h, res)
+        return _grib(dados, h, tmp, linha)
+    return obter
+
+
+def obter_monan(run, h, tmp):
+    g, m, reg = monan_ler(run, h)
+    return g, m, reg, None
+
+
+MODELOS = {
+    "gfs": {"nome": "GFS", "atraso": GFS_ATRASO_H, "obter": obter_gfs,
+            "fonte": "NOAA/NCEP GFS 0,25° — NOMADS (filter_gfs_0p25), APCP"},
+    "wrf": {"nome": "WRF", "atraso": WRF_ATRASO_H, "obter": obter_wrf,
+            "fonte": "CPTEC/INPE WRF 7 km (ams_07km) — dataserver, APCP por byte-range"},
+    "ecmwf": {"nome": "ECMWF", "atraso": ECMWF_ATRASO_H["0p25"], "obter": obter_ecmwf("0p25"),
+              "fonte": "ECMWF IFS 0,25° — dados abertos (data.ecmwf.int, CC BY 4.0), tp por byte-range"},
+    "ecmwf01": {"nome": "ECMWF 0,1°", "atraso": ECMWF_ATRASO_H["0p1"], "obter": obter_ecmwf("0p1"),
+                "fonte": "ECMWF IFS 0,1° (~9 km) — dados abertos (data.ecmwf.int, CC BY 4.0), tp por byte-range"},
+    "monan": {"nome": "MONAN", "atraso": MONAN_ATRASO_H, "obter": obter_monan,
+              "fonte": "CPTEC/INPE MONAN 10 km (pós-processado em 0,1°) — dataserver, rainc + rainnc por byte-range"},
+}
+
+
 # ---------------------------------------------------------------- processamento comum
 def processar(modelo, data, destino):
+    spec = MODELOS[modelo]
     run = datetime(data.year, data.month, data.day, int(CICLO), tzinfo=timezone.utc)
     acum, arquivos, grade, inv = {}, [], None, []
     with tempfile.TemporaryDirectory() as tmp:
         for h in sorted(HORAS, reverse=True):        # o último horizonte primeiro: se não saiu, nem continua
-            if modelo == "gfs":
-                dados = gfs_baixar(data, h)
-            else:
-                dados, linha = wrf_baixar(run, h)
-                inv.append(f"f{h:03d}: {linha}")
-            arquivos.append({"h": h, "bytes": len(dados), "sha256": hashlib.sha256(dados).hexdigest()})
-            cam = os.path.join(tmp, f"f{h:03d}.grib2")
-            with open(cam, "wb") as f:
-                f.write(dados)
-            g, m = ler_apcp(cam, 0, h)
+            g, m, reg, linha = spec["obter"](run, h, tmp)
+            arquivos.append(reg)
+            if linha:
+                inv.append(linha if linha.startswith("f") else f"f{h:03d}: {linha}")
             if grade is None:
                 grade = g
             elif g != grade:
@@ -355,16 +575,15 @@ def processar(modelo, data, destino):
         if any(x > y + TOL_MM for lx, ly in zip(produtos[p]["mm"], produtos[q]["mm"]) for x, y in zip(lx, ly)):
             raise ValueError(f"{p} maior que {q} em algum ponto: dado inconsistente")
     saida = {
-        "versao": 1,
-        "modelo": "GFS" if modelo == "gfs" else "WRF",
-        "fonte": ("NOAA/NCEP GFS 0,25° — NOMADS (filter_gfs_0p25), APCP" if modelo == "gfs"
-                  else "CPTEC/INPE WRF 7 km (ams_07km) — dataserver, APCP por byte-range"),
+        "versao": 2,
+        "modelo": spec["nome"],
+        "fonte": spec["fonte"],
         "ciclo": CICLO,
         "data_ciclo": f"{data:%Y-%m-%d}",
         "rodada_utc": run.strftime("%Y-%m-%dT%H:%MZ"),
         "baixado_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "unidade": "mm",
-        "janela": "09h às 09h, hora local (12Z–12Z); chuva da janela = APCP(0–fim) − APCP(0–12 h)",
+        "janela": "09h às 09h, hora local (12Z–12Z); chuva da janela = acumulado(0–fim) − acumulado(0–12 h)",
         "grade": grade,
         "produtos": produtos,
         "arquivos": sorted(arquivos, key=lambda x: x["h"]),
@@ -384,9 +603,12 @@ def processar(modelo, data, destino):
 def data_atual(destino, modelo):
     try:
         with open(os.path.join(destino, f"{modelo}.json"), encoding="utf-8") as f:
-            return json.load(f).get("data_ciclo")
+            j = json.load(f)
     except (OSError, ValueError):
         return None
+    if "96h" not in j.get("produtos", {}):      # JSON de antes do 4º dia: refaz a rodada
+        return None
+    return j.get("data_ciclo")
 
 
 def gravar_status(destino, status):
@@ -412,7 +634,21 @@ def main():
     destino = sys.argv[1]
     agora = datetime.now(timezone.utc)
     status, erros = {}, 0
-    for modelo, atraso in (("gfs", GFS_ATRASO_H), ("wrf", WRF_ATRASO_H)):
+    try:
+        with open(os.path.join(destino, "status.json"), encoding="utf-8") as f:
+            anterior = json.load(f)
+    except (OSError, ValueError):
+        anterior = {}
+    escolha = [m.strip() for m in os.environ.get("MODELOS", "").split(",") if m.strip()] or list(MODELOS)
+    for m in escolha:
+        if m not in MODELOS:
+            raise SystemExit(f"modelo desconhecido: {m}")
+    for modelo in MODELOS:
+        if modelo not in escolha:
+            if modelo in anterior:
+                status[modelo] = anterior[modelo]
+            continue
+        atraso = MODELOS[modelo]["atraso"]
         atual = None if os.environ.get("REPROCESSAR") == "1" else data_atual(destino, modelo)
         st = {"resultado": "sem rodada nova", "em": agora.strftime("%Y-%m-%dT%H:%MZ")}
         for d in (agora.date(), agora.date() - timedelta(days=1)):
