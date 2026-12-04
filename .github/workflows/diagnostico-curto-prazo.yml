@@ -10,6 +10,10 @@ on:
         description: "Só explorar as pastas do MONAN 3 km e 5 km"
         type: boolean
         default: false
+      horizontes:
+        description: "Só conferir os horizontes (até 336 h) para os Reservatórios"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,4 +31,5 @@ jobs:
       - name: Diagnóstico
         env:
           SO_MONAN_OUTRAS: ${{ inputs.monan_outras && '1' || '0' }}
+          SO_HORIZONTES: ${{ inputs.horizontes && '1' || '0' }}
         run: python3 scripts/teste/diagnostico_curto_prazo.py

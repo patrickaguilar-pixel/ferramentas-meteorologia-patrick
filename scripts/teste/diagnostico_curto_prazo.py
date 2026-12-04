@@ -230,7 +230,47 @@ def monan_outras():
                 print("  (não .nc)", a)
 
 
+def horizontes():
+    titulo("Horizontes para os Reservatórios (até 336 h)")
+    agora = datetime.now(timezone.utc)
+    d = agora.date() if agora.hour >= 11 else agora.date() - timedelta(days=1)
+    for modelo, res, suf in (("ifs", "0p25", "-oper-fc"), ("ifs", "0p1", "-oper-fc-sfc"), ("aifs-single", "0p25", "-oper-fc"),
+                             ("aifs-single", "0p25", "-oper-fc-sfc")):
+        for h in (168, 240, 336, 360):
+            url = f"https://data.ecmwf.int/forecasts/{d:%Y%m%d}/00z/{modelo}/{res}/oper/{d:%Y%m%d}000000-{h}h{suf}.index"
+            try:
+                st, hd, t = req(url, limite=4 * 1024 * 1024)
+                regs = [json.loads(l) for l in t.decode().splitlines() if l.strip()]
+                tp = [r for r in regs if r.get("param") in ("tp", "tprate", "cp", "lsp")]
+                print(f"{modelo} {res}{suf} {h}h: OK ({len(regs)} msgs) precip: {tp}")
+                if tp and h == 336 and modelo == "aifs-single":
+                    g = url[:-len(".index")] + ".grib2"
+                    o, n = tp[0]["_offset"], tp[0]["_length"]
+                    st, hd, dados = req(g, (o, o + n - 1))
+                    grib_info(dados)
+            except Exception as e:
+                print(f"{modelo} {res}{suf} {h}h: {e}")
+    run = datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+    for h in (132, 144, 168):
+        nome = f"WRF_cpt_07KM_{run:%Y%m%d%H}_{run + timedelta(hours=h):%Y%m%d%H}"
+        url = f"https://dataserver.cptec.inpe.br/dataserver_modelos/wrf/ams_07km/brutos/{run:%Y/%m/%d/%H}/{nome}.inv"
+        try:
+            req(url, limite=2 * 1024 * 1024); print(f"WRF f{h:03d}: OK")
+        except Exception as e:
+            print(f"WRF f{h:03d}: {e}")
+    for h in (240, 264, 288):
+        nome = f"MONAN_DIAG_G_POS_GFS_{run:%Y%m%d%H}_{run + timedelta(hours=h):%Y%m%d%H}.00.00.x5898242L55.nc"
+        url = f"https://dataserver.cptec.inpe.br/dataserver_modelos/monan/10km/brutos/{run:%Y/%m/%d/%H}/{nome}"
+        try:
+            st, hd, _ = req(url, (0, 15)); print(f"MONAN f{h:03d}: HTTP {st}")
+        except Exception as e:
+            print(f"MONAN f{h:03d}: {e}")
+
+
 def main():
+    if os.environ.get("SO_HORIZONTES") == "1":
+        horizontes()
+        return 0
     if os.environ.get("SO_MONAN_OUTRAS") == "1":
         monan_outras()
         return 0
