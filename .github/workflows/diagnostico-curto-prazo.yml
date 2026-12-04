@@ -1,0 +1,23 @@
+name: Diagnóstico das fontes do Curto Prazo (só leitura, manual)
+
+# Só imprime no log o formato das fontes novas (ECMWF IFS, MONAN) e o horizonte do WRF.
+# Não grava nada no repositório. Roda só quando alguém clica em "Run workflow".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Ferramentas
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy python3-fsspec python3-aiohttp python3-requests
+      - name: Diagnóstico
+        run: python3 scripts/teste/diagnostico_curto_prazo.py
