@@ -9,13 +9,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261204a">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261204b">
 <style>
   /* v0.3: intervalo e comparação */
   .cpInt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .cpInt label{display:flex;gap:6px;align-items:center;font-size:13px}
   .cpInt select{font:inherit;padding:4px 6px;border:1px solid var(--line,#d3e4f2);border-radius:6px;background:#fff;color:inherit}
-  #cpVistas button.semdado{opacity:.55}
+  /* botões em grade de colunas iguais, sem quebrar um botão sozinho na linha de baixo */
+  .grupo.cpSeg{display:grid;width:100%;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));flex-wrap:nowrap}
+  .grupo.cpSeg button{white-space:normal;padding:7px 4px;line-height:1.15;text-align:center;min-width:0}
+  .grupo.cpSeg.duas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px}
+  .grupo.cpSeg button small{font-size:11.5px;font-weight:500;opacity:.75}
+  .grupo.cpSeg button.on small{opacity:.95}
+  #cpVistas button.semdado{opacity:.5}
+  .cpCmpBtn{margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--line,#d3e4f2);border-radius:9px;background:transparent;color:var(--ink-2,#1f3f6b);font:inherit;font-weight:600;padding:8px 10px;cursor:pointer;min-height:38px}
+  .cpCmpBtn svg{width:16px;height:16px}
+  .cpCmpBtn:hover{background:var(--line-2,#eef5fb)}
+  .cpCmpBtn.on{border-style:solid;border-color:var(--azure,#006cbf);background:var(--azure,#006cbf);color:#fff}
+  #cpCmpBox{margin-top:-4px}
 </style>
 </head>
 <body>
@@ -43,12 +54,13 @@
       <div class="r"><button id="cpLoad" class="btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         Carregar dados</button></div>
-      <div><p class="sublbl">Visão</p><span class="grupo"><button type="button" data-modo="dia">Por dia</button><button type="button" data-modo="acum">Acumulado</button><button type="button" data-modo="int">Intervalo</button></span></div>
-      <div id="cpPeriodoBox"><p class="sublbl" id="cpPeriodoRot">Período</p><span class="grupo" id="cpPeriodo"></span></div>
+      <div><p class="sublbl">Visão</p><span class="grupo cpSeg" style="--n:3"><button type="button" data-modo="dia">Por dia</button><button type="button" data-modo="acum">Acumulado</button><button type="button" data-modo="int">Intervalo</button></span></div>
+      <div id="cpPeriodoBox"><p class="sublbl" id="cpPeriodoRot">Período</p><span class="grupo cpSeg duas" style="--n:4" id="cpPeriodo"></span></div>
       <div id="cpIntervaloBox" hidden><p class="sublbl">Intervalo (escolha o dia inicial e o final)</p>
         <div class="cpInt"><label>De <select id="cpIni"></select></label><label>até <select id="cpFim"></select></label></div>
         <p class="hint">Ex.: aviso de 05 a 08 = de 09h do dia 05 às 09h do dia 08.</p></div>
-      <div><p class="sublbl">Modelo</p><span class="grupo" id="cpVistas"></span></div>
+      <div><p class="sublbl">Modelo</p><span class="grupo cpSeg duas" style="--n:5" id="cpVistas"></span>
+        <button type="button" id="cpCmpBtn" class="cpCmpBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg>Comparar dois modelos lado a lado</button></div>
       <div id="cpCmpBox" hidden><p class="sublbl">Comparar</p>
         <div class="cpInt"><label>Mapa 1 <select id="cpCmpA"></select></label><label>Mapa 2 <select id="cpCmpB"></select></label></div></div>
       <div class="checks"><label><input id="cpCidades" type="checkbox" checked> Cidades de referência</label></div>
@@ -86,13 +98,13 @@
   </section>
 </main>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261204a';</script>
-<script src="../previsao/data/geo.js?v=teste-20261204a"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261204a"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261204a"></script>
-<script src="../curto-prazo/meso.js?v=teste-20261204a"></script>
-<script src="../curto-prazo/app.js?v=teste-20261204a"></script>
-<script src="../assets/ponte-drive.js?v=teste-20261204a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261204a"></script>   <!-- Planner da semana + Sugestões -->
+<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261204b';</script>
+<script src="../previsao/data/geo.js?v=teste-20261204b"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261204b"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261204b"></script>
+<script src="../curto-prazo/meso.js?v=teste-20261204b"></script>
+<script src="../curto-prazo/app.js?v=teste-20261204b"></script>
+<script src="../assets/ponte-drive.js?v=teste-20261204b"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261204b"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>

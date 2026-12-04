@@ -29,11 +29,12 @@
   if (ESCALA.labels.length !== ESCALA.cores.length || ESCALA.lim.length !== ESCALA.labels.length - 1) throw new Error('escala inconsistente');
   // ordem dos botões e das colunas das tabelas
   const MODELOS = {
-    gfs: { nome: 'GFS', fonte: 'GFS 0,25°/NCEP/NOAA', res: '0,25° (~27 km)' },
-    ecmwf: { nome: 'ECMWF', fonte: 'ECMWF IFS 0,25° (dados abertos ECMWF, CC BY 4.0)', res: '0,25° (~27 km)' },
-    ecmwf01: { nome: 'ECMWF 0,1°', fonte: 'ECMWF IFS 0,1° (dados abertos ECMWF, CC BY 4.0)', res: '0,1° (~9 km)' },
-    monan: { nome: 'MONAN', fonte: 'MONAN 10 km/CPTEC/INPE', res: '10 km' },
-    wrf: { nome: 'WRF', fonte: 'WRF 7 km/CPTEC/INPE', res: '7 km' }
+    // fonte: partes do crédito do mapa, uma por linha (o layout quebra em " · ")
+    gfs: { nome: 'GFS', curto: 'GFS', sub: '0,25°', fonte: ['Modelo GFS 0,25° - NCEP/NOAA'], res: '0,25° (~27 km)' },
+    ecmwf: { nome: 'ECMWF', curto: 'ECMWF', sub: '0,25°', fonte: ['Modelo ECMWF IFS 0,25°', 'Dados abertos ECMWF - CC BY 4.0'], res: '0,25° (~27 km)' },
+    ecmwf01: { nome: 'ECMWF 0,1°', curto: 'ECMWF', sub: '0,1°', fonte: ['Modelo ECMWF IFS 0,1° (~9 km)', 'Dados abertos ECMWF - CC BY 4.0'], res: '0,1° (~9 km)' },
+    monan: { nome: 'MONAN', curto: 'MONAN', sub: '10 km', fonte: ['Modelo MONAN 10 km - CPTEC/INPE'], res: '10 km' },
+    wrf: { nome: 'WRF', curto: 'WRF', sub: '7 km', fonte: ['Modelo WRF 7 km - CPTEC/INPE'], res: '7 km' }
   };
   const IDS = Object.keys(MODELOS);
   const NDIAS = 4;                                  // 09h D a 09h D+4
@@ -132,6 +133,11 @@
     if (p[0] === p[1] && S.modo !== 'acum') return curto ? 'Dia ' + p[0] : `Dia ${p[0]} · ${ddmm(inicioDia(p[0]))}`;
     if (S.modo === 'acum' && p[0] === 1) return (24 * p[1]) + ' h';
     return `${ddmm(inicioDia(p[0]))} a ${ddmm(inicioDia(p[1] + 1))}`;
+  }
+  function botaoPer(p) {   // duas linhas: "Dia 1" / "04/12" ou "48 h" / "até 06/12"
+    if (!S.base) return S.modo === 'acum' ? `${24 * p[1]} h` : `Dia ${p[0]}`;
+    if (S.modo === 'acum') return `${24 * p[1]} h<small>até ${ddmm(inicioDia(p[1] + 1))}</small>`;
+    return `Dia ${p[0]}<small>${ddmm(inicioDia(p[0]))}</small>`;
   }
   function disponivel(m, p) { const j = S.dados[m]; if (!j) return false; const o = desloc(m); return p[0] + o >= 1 && p[1] + o <= j._ndias; }
   function motivo(m, p) {
@@ -247,7 +253,7 @@
     return {
       titulo: `Previsão de Chuva - ${tituloDatas(p)}`,
       textoValidade: validade(p),
-      credito: `Fonte de dados: ${MODELOS[m].fonte} (rodada ${ddmm(j.rodada_utc)} 00Z) - SIMGE/IGAM, ${ano}`,
+      credito: MODELOS[m].fonte.concat(`Rodada de ${dataBR(j.data_ciclo)}, 00Z`).join(' · ') + ` - SIMGE/IGAM, ${ano}`,
       fundo: '',
       areas: areas(m, p),
       legenda: ESCALA.labels.map((l, i) => ({ fill: ESCALA.cores[i], label: l + ' mm' })),
@@ -274,10 +280,11 @@
     const iv = S.modo === 'int';
     $('cpPeriodoBox').hidden = iv; $('cpIntervaloBox').hidden = !iv;
     if (iv) opcoesIntervalo();
-    else $('cpPeriodo').innerHTML = periodos().map(p => `<button data-per="${chave(p)}" class="${chave(p) === chave(S.per) ? 'on' : ''}">${esc(rotulo(p))}</button>`).join('');
+    else $('cpPeriodo').innerHTML = periodos().map(p => `<button type="button" data-per="${chave(p)}" class="${chave(p) === chave(S.per) ? 'on' : ''}">${botaoPer(p)}</button>`).join('');
     $('cpPeriodoRot').textContent = S.modo === 'dia' ? 'Dia (09h às 09h)' : 'Acumulado desde as 09h do dia 1';
     $('cpTabModo').textContent = $('cpTabModo2').textContent = descPeriodo(S.per);
-    document.querySelectorAll('[data-vista]').forEach(b => { b.classList.toggle('on', b.dataset.vista === S.vista); b.classList.toggle('semdado', b.dataset.vista !== 'cmp' && Object.keys(S.dados).length > 0 && !S.dados[b.dataset.vista]); });
+    document.querySelectorAll('#cpVistas [data-vista]').forEach(b => { b.classList.toggle('on', b.dataset.vista === S.vista); b.classList.toggle('semdado', Object.keys(S.dados).length > 0 && !S.dados[b.dataset.vista]); });
+    $('cpCmpBtn').classList.toggle('on', S.vista === 'cmp'); $('cpCmpBtn').setAttribute('aria-pressed', S.vista === 'cmp');
     const dois = S.vista === 'cmp';
     $('cpCmpBox').hidden = !dois;
     $('cpCmpA').value = S.cmp[0]; $('cpCmpB').value = S.cmp[1];
@@ -373,7 +380,8 @@
   function iniciar() {
     const opts = IDS.map(m => `<option value="${m}">${MODELOS[m].nome}</option>`).join('');
     $('cpCmpA').innerHTML = $('cpCmpB').innerHTML = opts;
-    $('cpVistas').innerHTML = IDS.map(m => `<button type="button" data-vista="${m}">${MODELOS[m].nome}</button>`).join('') + '<button type="button" data-vista="cmp">Comparar</button>';
+    $('cpVistas').innerHTML = IDS.map(m => `<button type="button" data-vista="${m}" title="${esc(MODELOS[m].nome + ' · ' + MODELOS[m].res)}">${MODELOS[m].curto}<small>${MODELOS[m].sub}</small></button>`).join('');
+    $('cpCmpBtn').addEventListener('click', () => { S.vista = S.vista === 'cmp' ? (S.dados[S.cmp[0]] ? S.cmp[0] : IDS.find(m => S.dados[m]) || 'gfs') : 'cmp'; desenhar(); });
     lembrar();
     $('cpPeriodo').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { S.per = b.dataset.per.split('-').map(Number); desenhar(); } });
     document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
