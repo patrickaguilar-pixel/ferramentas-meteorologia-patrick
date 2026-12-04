@@ -1,0 +1,27 @@
+{
+ "aifs": {
+  "em": "2026-12-04T19:02Z",
+  "resultado": "ok",
+  "rodada": "2026-12-04"
+ },
+ "ecmwf": {
+  "em": "2026-12-04T19:02Z",
+  "resultado": "ok",
+  "rodada": "2026-12-04"
+ },
+ "ecmwf01": {
+  "em": "2026-12-04T19:02Z",
+  "resultado": "ok",
+  "rodada": "2026-12-04"
+ },
+ "monan": {
+  "em": "2026-12-04T19:02Z",
+  "resultado": "ok",
+  "rodada": "2026-12-04"
+ },
+ "wrf": {
+  "em": "2026-12-04T19:02Z",
+  "resultado": "ok",
+  "rodada": "2026-12-04"
+ }
+}
