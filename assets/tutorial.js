@@ -145,10 +145,11 @@
       { s: '#wk2Canvas', t: 'Week 2', d: 'Chuva prevista do 8º ao 14º dia.' },
       { s: '#mesoRainSummary', t: 'Resumo por mesorregião', d: 'Faixa de chuva de cada mesorregião nas duas semanas, para o texto da Tendência.' },
       // aba Desenho manual (teste, 04/12/2026)
-      { s: '#mnPuxarMod', t: 'Puxar do modelo', d: 'As faixas do modelo carregado no topo viram áreas que você pode editar.' },
-      { s: '#mnPuxarTend', t: 'Puxar da Tendência', d: 'Traz as áreas da Tendência da ferramenta Chuva (salve lá com “Salvar neste navegador”).' },
-      { s: '#mnNiveis', t: 'Faixa e desenho', d: 'Escolha a faixa e desenhe (cliques ou Pincel). Clique numa área para editar, trocar a faixa ou apagar.' },
-      { s: '#mnTabela', t: 'Tabela dos reservatórios', d: 'Faixa em cada reservatório pelas áreas desenhadas (a maior faixa prevalece).' },
+      { s: '#mnProd', t: 'Produto', d: 'Reservatórios, Barragens (lista da ANM, níveis N3/N2/N1) ou um Município (ex.: Brumadinho).' },
+      { s: '#mnNiveis', t: 'Faixa e desenho', d: 'Como na Tendência da Chuva: escolha a faixa e desenhe (cliques ou Pincel). Clique numa área para editar, mover, trocar a faixa ou excluir.' },
+      { s: '#mnPuxarTend', t: 'Começar da Tendência', d: 'Opcional: traz as áreas da Tendência da ferramenta Chuva (salve lá com “Salvar neste navegador”).' },
+      { s: '#mnFonte', t: 'Fonte', d: 'Texto que vai nos créditos do mapa (ex.: GFS e ECMWF, rodada 00Z, análise do meteorologista).' },
+      { s: '#mnTabela', t: 'Tabela', d: 'Faixa em cada reservatório ou barragem; no município, a maior faixa e a predominante.' },
       // aba Acumulados
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },
       { s: '#a24Canvas', t: 'Acumulados', d: '24 h, 3 dias e 5 dias a partir da rodada. Cada um tem o seu PNG.' },

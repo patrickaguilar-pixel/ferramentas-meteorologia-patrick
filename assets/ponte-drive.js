@@ -376,8 +376,8 @@
       { id: 'brPdf', nome: 'Barragens/município · boletim', tipo: 'PDF', desc: 'Texto, figura e previsão diária', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       { id: 'brCsv', nome: 'Barragens/município · tabelas', tipo: 'CSV', desc: 'Chuva por município e por barragem', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       // 04/12/2026 (em teste): aba Desenho manual (reservatorios/manual.js)
-      { id: 'mnPng', nome: 'Desenho manual (teste)', tipo: 'PNG', desc: 'Mapa das áreas desenhadas, com os reservatórios', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Puxe do modelo/da Tendência ou desenhe as áreas na aba Desenho manual' },
-      { id: 'mnCsv', nome: 'Desenho manual (teste)', tipo: 'CSV', desc: 'Faixa em cada reservatório', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Puxe do modelo/da Tendência ou desenhe as áreas na aba Desenho manual' }
+      { id: 'mnPng', nome: 'Desenho manual (teste)', tipo: 'PNG', desc: 'Mapa das áreas desenhadas (reservatórios, barragens ou município)', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Desenhe as áreas na aba Desenho manual' },
+      { id: 'mnCsv', nome: 'Desenho manual (teste)', tipo: 'CSV', desc: 'Faixa em cada reservatório/barragem ou no município', onde: 'Desenho manual', aba: '.tab[data-tab=manual]', precisa: 'Desenhe as áreas na aba Desenho manual' }
     ]
   };
   function materiais() {
