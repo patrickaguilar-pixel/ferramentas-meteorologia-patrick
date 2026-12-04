@@ -505,7 +505,7 @@ function criarEditorAreas(o){
     drawnItems = new L.FeatureGroup().addTo(map);
     if (window.BRASIL_ESTADOS) L.geoJSON(BRASIL_ESTADOS, { interactive: false, style: function (f) { return { color: '#000', weight: f.properties.UF === 'MG' ? 1.2 : 0.8, fillColor: '#fff', fillOpacity: f.properties.UF === 'MG' ? 0 : 1 }; } }).addTo(map);
     var meso = L.geoJSON(API.MESO, { interactive: false, style: { color: '#454545', weight: 1.15, fillOpacity: 0 } }).addTo(map);
-    map.fitBounds(meso.getBounds(), { padding: [20, 20] });
+    map.fitBounds(meso.getBounds(), { padding: [12, 12] });
     var css = document.createElement('style');
     css.textContent = '.leaflet-tooltip.lm-cidade{background:transparent;border:0;box-shadow:none;padding:0;color:#092b6a;font:700 12px Arial,"Liberation Sans",Helvetica,sans-serif;text-shadow:1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,0 -1px 0 #fff}.leaflet-tooltip.lm-cidade:before{display:none}' +
       '.leaflet-tooltip.mn-sig{background:transparent;border:0;box-shadow:none;padding:0;color:#1f2328;font:700 12px Arial,"Liberation Sans",Helvetica,sans-serif;text-shadow:1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,0 1px 0 #fff,0 -1px 0 #fff}.leaflet-tooltip.mn-sig:before{display:none}' +
@@ -589,8 +589,14 @@ function criarEditorAreas(o){
     var st = document.createElement('style');
     st.textContent = '.tab .mnTeste{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;background:#e0a100;color:#fff;border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}' +
       '#manual .mnGrid{display:grid;grid-template-columns:minmax(300px,360px) 1fr;gap:16px;align-items:start}@media(max-width:1000px){#manual .mnGrid{grid-template-columns:1fr}}' +
-      '#manual #mnMapa{height:640px;border:1px solid var(--line);border-radius:10px;background:#fff}' +
-      '#manual .levels{display:grid;gap:6px;margin:6px 0 10px}#manual .level{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);color:#25354a;font-size:13px;font-weight:700;padding:8px 10px;border-radius:9px;text-align:left;cursor:pointer}' +
+      // o mapa vira um contexto de empilhamento próprio: as camadas do Leaflet (z-index 400+) não passam por cima do cabeçalho fixo
+      '#manual #mnMapa{position:relative;z-index:0;isolation:isolate;overflow:hidden;height:clamp(540px,calc(100vh - 250px),820px);border:1px solid var(--line);border-radius:10px;background:#fff}' +
+      '#manual .mnSide{position:sticky;top:132px;max-height:calc(100vh - 146px);overflow:auto}@media(max-width:1000px){#manual .mnSide{position:static;max-height:none}}' +
+      '#manual .mnBarra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px}#manual .mnBarra .prevTitle{margin:0}' +
+      '#manual .mnAcoes{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}#manual .mnAcoes button{padding:8px 14px}' +
+      '#manual .levels{display:flex;flex-wrap:wrap;gap:6px}#manual .level{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);color:#25354a;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}' +
+      '#manual .level:hover{background:#f3f8fd}#manual #mnStatus{margin:8px 0 0;min-height:18px}' +
+      '#manual .mnRes>.card{margin:0}#manual .mnRes{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-top:14px;align-items:start}@media(max-width:1200px){#manual .mnRes{grid-template-columns:1fr}}' +
       '#manual .level.active{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background:#f3f8fd}#manual .swatch{width:22px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}' +
       '#manual .row2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#manual h3{font-size:13px;margin:16px 0 6px;color:var(--text,#092b6a)}' +
       '#manual .mnAviso{border-left:3px solid #e0a100;background:rgba(224,161,0,.08);padding:7px 10px;border-radius:4px;font-size:12px;margin:8px 0}' +
@@ -601,7 +607,7 @@ function criarEditorAreas(o){
     document.head.appendChild(st);
     var sec = document.createElement('section'); sec.id = 'manual'; sec.className = 'panel';
     sec.innerHTML =
-      '<div class="mnGrid"><aside class="card">' +
+      '<div class="mnGrid"><aside class="card mnSide">' +
       '<h2>Desenho manual <span class="small">(teste)</span></h2>' +
       '<div class="mnAviso"><b>EM TESTE.</b> Desenhe as áreas de chuva como na Tendência da ferramenta Chuva. Sai o mapa com os reservatórios e a tabela da faixa em cada um.</div>' +
       '<h3>1 · Produto e período</h3>' +
@@ -609,12 +615,7 @@ function criarEditorAreas(o){
       '<div id="mnBarrBox" hidden><div class="niv"><label class="check"><input type="checkbox" id="mnN3" checked> N3</label><label class="check"><input type="checkbox" id="mnN2" checked> N2</label><label class="check"><input type="checkbox" id="mnN1"> N1</label></div><div id="mnBarrInfo" class="small"></div></div>' +
       '<div id="mnMunBox" hidden><label for="mnMun">Município</label><input type="text" id="mnMun" list="mnMunLista" value="Brumadinho" autocomplete="off"><datalist id="mnMunLista"></datalist><div id="mnMunInfo" class="small"></div></div>' +
       '<div class="datas"><div><label for="mnDe">De (09h)</label><input type="date" id="mnDe"></div><div><label for="mnAte">Até o dia</label><input type="date" id="mnAte"></div></div>' +
-      '<h3>2 · Faixa do próximo polígono</h3>' +
-      '<div id="mnNiveis" class="levels"></div>' +
-      '<div class="row2"><button type="button" id="mnDraw" class="primary">Desenhar área</button><button type="button" id="mnLimpar" class="ghost">Limpar tudo</button></div>' +
-      '<div class="small">Clique numa área para editar, mover, trocar a faixa ou excluir. Em sobreposição, a faixa maior prevalece.</div>' +
-      '<div id="mnStatus" class="status small" style="margin-top:8px">Abra para começar.</div>' +
-      '<h3>Começar da Tendência (opcional)</h3>' +
+      '<h3>2 · Começar da Tendência (opcional)</h3>' +
       '<div class="row2"><button type="button" id="mnPuxarTend">Puxar da Tendência (Chuva)</button><label class="mnArq" title="GeoJSON com as áreas (propriedade level: nao_significativa, baixo, medio, alto, muitoalto)">Abrir arquivo…<input type="file" id="mnArq" accept=".geojson,.json,application/geo+json,application/json" hidden></label></div>' +
       '<div class="small">Traz as áreas salvas na aba Tendência da ferramenta Chuva (“Salvar neste navegador”, no mesmo navegador).</div>' +
       '<h3>3 · Mapa</h3>' +
@@ -625,8 +626,13 @@ function criarEditorAreas(o){
       '<div class="row2" style="margin-top:8px"><button type="button" id="mnPng" class="primary" disabled>Baixar PNG</button><button type="button" id="mnCsv" disabled>Baixar CSV</button></div>' +
       '<div id="mnResumo" class="small"></div>' +
       '</aside><div>' +
-      '<div class="card"><div class="prevTitle">Área de trabalho</div><div id="mnMapa"></div></div>' +
-      '<div class="dual" style="margin-top:14px"><div class="card"><div class="prevTitle">Mapa final</div><div id="mnPrevia" class="lmPrev"></div></div>' +
+      '<div class="card"><div class="mnBarra"><div class="prevTitle">Área de trabalho</div>' +
+      '<div class="mnAcoes"><button type="button" id="mnDraw" class="primary">Desenhar área</button><button type="button" id="mnLimpar" class="ghost">Limpar tudo</button></div></div>' +
+      '<div class="mnBarra"><span class="small"><b>Faixa do próximo polígono:</b></span><div id="mnNiveis" class="levels"></div></div>' +
+      '<div id="mnMapa"></div>' +
+      '<div id="mnStatus" class="status small">Abra para começar.</div>' +
+      '<div class="small">Escolha a faixa, clique em “Desenhar área” (ou use o Pincel) e feche no 1º ponto. Clique numa área para editar, mover, trocar a faixa ou excluir. Em sobreposição, a faixa maior prevalece.</div></div>' +
+      '<div class="mnRes"><div class="card"><div class="prevTitle">Mapa final</div><div id="mnPrevia" class="lmPrev"></div></div>' +
       '<div class="card tableCard"><div class="prevTitle">Tabela</div><div class="scroll"><table><thead id="mnCab"></thead><tbody id="mnTabela"></tbody></table></div>' +
       '<div class="small" style="margin-top:6px">Reservatórios e barragens: faixa da maior área sobre o ponto (na divisa, fora do contorno de Minas, a maior faixa a até 20 km). Município: maior faixa que toca o município e a faixa que cobre a maior parte dele.</div></div></div>' +
       '</div></div>';
