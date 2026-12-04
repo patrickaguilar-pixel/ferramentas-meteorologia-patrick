@@ -162,14 +162,14 @@ FATOR_H = {"m": 1 / 60, "0": 1 / 60, "h": 1, "1": 1, "D": 24, "d": 24, "2": 24, 
 
 
 # parâmetros de chuva aceitos (disciplina, categoria, número, processamento estatístico) e o fator para mm
-PRECIP = {("0", "1", "8", "1"): "APCP (OMM)", ("0", "1", "193", "1"): "tp (ECMWF)"}
+PRECIP = {("0", "1", "8", "1"): "APCP (OMM)", ("0", "1", "193", "1"): "tp (ECMWF)", ("0", "1", "52", "1"): "tp (kg m-2)"}
 FATOR_UNIDADE = {"kg m**-2": 1.0, "kg m-2": 1.0, "kg/m2": 1.0, "mm": 1.0, "m": 1000.0}
 
 
 def ler_apcp(caminho, inicio_h, fim_h):
     """Lê a chuva acumulada de 'inicio_h' a 'fim_h' horas (APCP do GFS/WRF ou tp do ECMWF) e devolve
     (grade, matriz em mm) já recortada na CAIXA."""
-    chaves = ("count,discipline,parameterCategory,parameterNumber,typeOfStatisticalProcessing,"
+    chaves = ("count,shortName,discipline,parameterCategory,parameterNumber,typeOfStatisticalProcessing,"
               "stepUnits,startStep,endStep,gridType,Ni,Nj,units")
     info = json.loads(executar(["grib_ls", "-j", "-p", chaves, caminho]))
     msgs = info.get("messages", []) if isinstance(info, dict) else info
@@ -177,8 +177,9 @@ def ler_apcp(caminho, inicio_h, fim_h):
     for m in msgs:
         if isinstance(m, list):
             m = {d["key"]: d["value"] for d in m}
-        if (str(m.get("discipline")), str(m.get("parameterCategory")), str(m.get("parameterNumber")),
-                str(m.get("typeOfStatisticalProcessing"))) not in PRECIP:
+        chave = (str(m.get("discipline")), str(m.get("parameterCategory")), str(m.get("parameterNumber")),
+                 str(m.get("typeOfStatisticalProcessing")))
+        if chave not in PRECIP and not (str(m.get("shortName")) == "tp" and chave[3] == "1"):
             continue
         u = str(m.get("stepUnits", "h"))
         if u not in FATOR_H:
@@ -364,10 +365,13 @@ def baixar_trecho(url, host, ini, fim, limite, descricao):
     return _tentar(f, descricao)
 
 
-def ecmwf_baixar(run, h, res):
-    """IFS 00Z: lê o índice (.index, uma linha JSON por mensagem) e baixa só a mensagem 'tp' do passo h."""
+def ecmwf_baixar(run, h, res, modelo="ifs"):
+    """IFS (ou AIFS, modelo='aifs-single') 00Z: lê o índice (.index, uma linha JSON por mensagem) e baixa só a
+    mensagem 'tp' do passo h."""
+    if modelo not in ("ifs", "aifs-single"):
+        raise ValueError(f"modelo do ECMWF desconhecido: {modelo}")
     suf = "-oper-fc" if res == "0p25" else "-oper-fc-sfc"      # no 0,1° superfície e níveis vêm em arquivos separados
-    base = f"{ECMWF_BASE}/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{h}h{suf}"
+    base = f"{ECMWF_BASE}/{run:%Y%m%d}/{run:%H}z/{modelo}/{res}/oper/{run:%Y%m%d%H}0000-{h}h{suf}"
     def ler_idx():
         with _abrir(base + ".index", ECMWF_HOST) as r:
             t = r.read(ECMWF_IDX_MAX + 1)
@@ -375,7 +379,7 @@ def ecmwf_baixar(run, h, res):
             raise ValueError("índice maior que o limite")
         return t.decode("utf-8")
     regs = []
-    for ln in _tentar(ler_idx, f"ECMWF {res} f{h:03d} .index").splitlines():
+    for ln in _tentar(ler_idx, f"ECMWF {modelo} {res} f{h:03d} .index").splitlines():
         if ln.strip():
             try:
                 regs.append(json.loads(ln))

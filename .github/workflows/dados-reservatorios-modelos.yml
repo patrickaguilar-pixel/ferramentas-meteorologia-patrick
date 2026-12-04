@@ -1,0 +1,62 @@
+name: Reservatórios (teste) — outros modelos (ECMWF IFS/AIFS, MONAN, WRF)
+
+# EM TESTE. Baixa a chuva prevista de outros modelos para a ferramenta Reservatórios, no mesmo formato do
+# gfs.json (24 h, 3 dias, 5 dias, Week 1 e Week 2), em reservatorios/modelos/<modelo>.json.
+# Reaproveita a leitura do Curto Prazo (scripts/baixar_curto_prazo.py). Só faz commit quando muda alguma coisa.
+# Nada de senha ou chave: só fontes públicas.
+
+on:
+  schedule:
+    - cron: "13 */2 * * *"   # a cada 2 horas (UTC), fora dos minutos dos outros robôs
+  workflow_dispatch:
+    inputs:
+      reprocessar:
+        description: "Refazer a rodada mais recente mesmo que já exista"
+        type: boolean
+        default: false
+      modelos:
+        description: "Só estes modelos (ex.: ecmwf,aifs). Vazio = todos"
+        type: string
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dados-reservatorios-modelos.yml"
+      - "scripts/baixar_reservatorios_modelos.py"
+
+permissions:
+  contents: write             # só para gravar os JSON no repositório
+
+concurrency:
+  group: dados-reservatorios-modelos
+  cancel-in-progress: false
+
+jobs:
+  baixar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # ação oficial do GitHub, fixada pelo commit (v4.2.2) para não mudar sem aviso
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Instalar o ecCodes (GRIB) e o h5py (NetCDF-4 do MONAN), pelo apt do Ubuntu
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy
+
+      - name: Baixar e processar os modelos
+        env:
+          REPROCESSAR: ${{ inputs.reprocessar && '1' || '0' }}
+          MODELOS: ${{ inputs.modelos }}
+        run: python3 -I scripts/baixar_reservatorios_modelos.py reservatorios/modelos
+
+      - name: Gravar se mudou
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reservatorios/modelos
+          if git diff --cached --quiet; then echo "Nada novo."; exit 0; fi
+          git commit -q -m "Reservatórios (teste): outros modelos atualizados ($(date -u +'%Y-%m-%d %H:%M') UTC)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
