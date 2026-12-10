@@ -72,6 +72,14 @@
     '#smJanela .mat .salvar svg+svg{margin-left:-2px}',
     '#smJanela .res,#smAviso.ok,#smAviso.parcial,#smAviso.erro,#smAviso.and{font:500 14px/1.4 "Barlow",Arial,sans-serif}',
     '#smJanela .res{margin-top:10px;border-radius:9px;padding:9px 12px;border:1px solid}',
+    '#smJanela .destino{display:block;margin-top:5px;padding:4px 8px;border-radius:7px;background:#eef8f1;border:1px solid #bfe3cb;font:500 12.5px/1.4 "Barlow",Arial,sans-serif;color:#0b5f2a}',
+    '#smJanela .destino svg{vertical-align:-3px;margin-right:4px;color:#0b5f2a}#smJanela .destino a{color:#0b5f2a;font-weight:700;text-decoration:underline}',
+    '#smJanela .espera{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:10px;background:#fff4d6;border:2px solid #e0a100;color:#5b3d00;font:500 14.5px/1.4 "Barlow",Arial,sans-serif}',
+    '#smJanela .espera[hidden]{display:none}#smJanela .espera.pisca{animation:smPisca .5s ease 2}',
+    '@keyframes smPisca{50%{background:#ffd76a;transform:scale(1.015)}}',
+    '.gira{display:inline-block;flex:none;width:14px;height:14px;margin:2px 6px -2px 0;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:smGira .8s linear infinite}',
+    '@keyframes smGira{to{transform:rotate(360deg)}}',
+    '#smJanela .fechar:disabled{opacity:.7;cursor:wait}',
     '.res.ok,#smJanela .resumo.ok,#smAviso.ok{background:#e7f6ec!important;border-color:#2e8b57!important;color:#14532d!important}',
     '.res.parcial,#smJanela .resumo.parcial,#smAviso.parcial{background:#fff3e0!important;border-color:#e07b00!important;color:#7a3e00!important}',
     '.res.erro,#smJanela .resumo.erro,#smAviso.erro{background:#fdecec!important;border-color:#c62828!important;color:#7f1d1d!important}',
@@ -217,7 +225,7 @@
     'tempo-severo': ['1YA3NL4mRDx_CyzE6w8vB3PPfe5bbIc2Y', 'Tempo severo'],
     'chuva': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
     'previsao': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],
-    'previsao-boletim': ['1klZYBB8J24mzEBvkTpi0qpS4Io3GQPxV', 'Boletim diário'],
+    'previsao-boletim': ['1klZYBB8J24mzEBvkTpi0qpS4Io3GQPxV', 'Boletim diário', 'Entregas › 4.1 Boletim diario (pdf)'],
     'previsao-cidades': ['19YtqMK1eNVfcpwH7Zq4-mX8tfO7lr47H', 'Previsão cidades'],
     'reservatorios': ['1YZ_J-QTzj7S8G_qnRtg2Zs-b31J2itmq', 'Reservatórios'],
     'curto-prazo': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
@@ -233,8 +241,21 @@
       if (/previsoes_e_avisos|boletim/i.test(nome) || /\.docx$/i.test(nome)) f = 'previsao-boletim';
       else if (/previsao_cidades|cidade/i.test(nome)) f = 'previsao-cidades';
     }
-    var p = PASTAS[f]; return p ? { url: 'https://drive.google.com/drive/folders/' + p[0], nome: p[1] } : null;
+    return pastaInfo(f);
   }
+  function pastaInfo(f) { var p = PASTAS[f]; return p ? { url: 'https://drive.google.com/drive/folders/' + p[0], nome: p[1], caminho: p[2] || p[1] } : null; }
+  // 10/12/2026: pasta de destino de cada material (aparece no painel ANTES de salvar)
+  function pastaDoMaterial(m) {
+    var f = FERRAMENTA();
+    if (f === 'previsao') f = /^btnBul/.test(m.id || '') ? 'previsao-boletim' : /^btnCid/.test(m.id || '') ? 'previsao-cidades' : 'previsao';
+    return pastaInfo(f);
+  }
+  function linhaPasta(p) {
+    return p ? '<span class="destino">' + IC_PASTA + 'Vai para o Drive, <b>automaticamente</b>, na pasta <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.caminho) + '</a></span>' : '';
+  }
+  // 10/12/2026: enquanto algum arquivo está indo para o Drive, o painel não fecha e a página avisa antes de sair
+  function enviando() { return Object.keys(RES).some(function (k) { return RES[k] && RES[k].estado === 'and' && RES[k].drive; }); }
+  window.addEventListener('beforeunload', function (e) { if (enviando()) { e.preventDefault(); e.returnValue = 'Ainda enviando arquivo para o Drive.'; return e.returnValue; } });
   function subirManual(nome) {
     var p = pastaDoArquivo(nome);
     return ' <b>Suba este arquivo manualmente no Drive</b>' + (p ? ', na pasta <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.nome) + '</a>' : '') +
@@ -515,6 +536,7 @@
   // Um clique em "Salvar no PC e no Drive" gera o material e salva nos dois lugares ao mesmo tempo.
   // Resultado: verde = salvo no PC e no Drive; laranja = salvo só em um dos dois; vermelho = não foi salvo.
   var fundo, janela, mats, resumo, botao, aviso, esperando = null, RES = {};
+  var IC_PASTA = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
   var IC_SALVAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>';
   function montar() {
     if (fundo) return;
@@ -523,7 +545,7 @@
     fundo.innerHTML = '<div id="smJanela" role="dialog" aria-modal="true" aria-labelledby="smTitulo">' +
       '<div class="cab"><h2 id="smTitulo">Opções de salvamento<span class="mapa"></span></h2>' +
       '<svg class="rs" viewBox="0 0 218 64" preserveAspectRatio="none" aria-hidden="true"><path d="M42 0H218V64H0Z" fill="#006cbf"/><path d="M42 0H83L40 64H0Z" fill="#a9e0f4"/><path d="M83 0H121L78 64H40Z" fill="#078fd2"/></svg></div>' +
-      '<div class="sec"><div class="prev" hidden></div><div class="mats"></div></div>' +
+      '<div class="sec"><div class="espera" role="alert" hidden></div><div class="prev" hidden></div><div class="mats"></div></div>' +
       '<div class="rod"><div class="resumo" aria-live="polite"></div><button type="button" class="bt fechar">Fechar</button></div></div>';
     document.body.appendChild(fundo);
     janela = fundo.querySelector('#smJanela');
@@ -533,7 +555,20 @@
     fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fundo.classList.contains('on')) fechar(); });
   }
-  function fechar() { fundo.classList.remove('on'); if (botao) botao.focus(); }
+  function fechar() {
+    if (enviando()) {   // 10/12/2026: não fecha no meio do envio
+      var e = fundo.querySelector('.espera'); if (e) { e.classList.remove('pisca'); void e.offsetWidth; e.classList.add('pisca'); }
+      return;
+    }
+    fundo.classList.remove('on'); if (botao) botao.focus();
+  }
+  function travaEnvio() {
+    if (!fundo) return;
+    var on = enviando(), e = fundo.querySelector('.espera'), f = fundo.querySelector('.fechar');
+    e.hidden = !on;
+    if (on) e.innerHTML = '<span class="gira" aria-hidden="true"></span><span><b>AGUARDE: enviando para o Drive.</b> Não feche este painel nem a página e não recarregue até aparecer a mensagem <b>verde</b> “salvo no PC e no Drive”. Fechar antes pode deixar o arquivo <b>fora do Drive</b>.</span>';
+    f.disabled = on; f.textContent = on ? 'Aguarde o envio…' : 'Fechar';
+  }
   function aberto() { return !!(fundo && fundo.classList.contains('on')); }
 
   var NOMES = { 'previsao': 'Previsão diária', 'tempo-severo': 'Tempo Severo', 'chuva': 'Chuva e Tendência', 'alertas': 'Alertas', 'reservatorios': 'Reservatórios e Tendência', 'curto-prazo': 'Curto Prazo', 'umidade-minima': 'Umidade Mínima', 'mapas-climaticos': 'Mapas Climáticos', 'monitor-climatico': 'Monitor Climático' };
@@ -566,7 +601,7 @@
       var el = document.createElement('div');
       el.className = 'mat' + (s.ok ? '' : ' off');
       el.innerHTML = '<div class="lin"><span class="tipo">' + esc(m.tipo) + '</span><span class="tx">' + esc(m.nome) +
-        '<small>' + esc(!s.ok ? s.motivo : (m.desc || '')) + '</small></span>' +
+        '<small>' + esc(!s.ok ? s.motivo : (m.desc || '')) + '</small>' + (s.ok && m.tipo !== 'TXT' ? linhaPasta(pastaDoMaterial(m)) : '') + '</span>' +
         (s.ok ? '<button type="button" class="bt pri salvar"' + (andando ? ' disabled' : '') + '>' + IC_PC + IC_DRIVE + (andando ? 'Salvando…' : 'Salvar no PC e no Drive') + '</button>' : '') + '</div>' +
         (r ? htmlRes(r) : '');
       var b = el.querySelector('.salvar');
@@ -698,7 +733,7 @@
     return aviso;
   }
   function mostrarResumo() {
-    if (resumo) resumo.innerHTML = 'Um clique salva no <b>PC</b> (pasta Downloads) e no <b>Drive</b> ao mesmo tempo.';
+    if (resumo) resumo.innerHTML = 'Um clique salva no <b>PC</b> (pasta Downloads) e no <b>Drive</b>, na pasta certa, ao mesmo tempo. <b>Espere a mensagem verde</b> antes de fechar.';
   }
 
   // salva o arquivo gerado no PC e no Drive ao mesmo tempo e mostra o resultado em cores
@@ -711,7 +746,8 @@
       else fim(k, it, 'erro', '<b>' + esc(it.nome) + ' não foi salvo.</b>');
       return;
     }
-    var r = RES[k] = { estado: 'and', html: 'Salvando <b>' + esc(it.nome) + '</b> no Drive…', it: it, k: k };
+    var pd = pastaDoArquivo(it.nome);
+    var r = RES[k] = { estado: 'and', drive: true, html: '<span class="gira" aria-hidden="true"></span>Enviando <b>' + esc(it.nome) + '</b> para o Drive' + (pd ? ', pasta <b>' + esc(pd.caminho) + '</b>' : '') + '… <b>aguarde a mensagem verde</b>.', it: it, k: k };
     atualizar(r);
     var p;
     if (it.driveFeito && !soDrive) p = Promise.resolve(it.driveFeito);
@@ -734,8 +770,9 @@
     // 03/12/2026: o Apps Script (proposta para SalvarArquivo.gs) devolve os arquivos antigos do mesmo produto e data que foram substituídos
     var sub = d && d.substituidos && d.substituidos.length ? ' <span class="subst">Substituiu ' + (d.substituidos.length === 1 ? 'a versão anterior' : d.substituidos.length + ' versões anteriores') +
       ' do mesmo produto e data (' + d.substituidos.map(esc).join(', ') + '), que foi para a lixeira do Drive.</span>' : '';
-    if (pc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no PC (pasta Downloads) e no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.' + sub);
-    else if (it.semPc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no Drive' + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '.' + sub);
+    var pd = pastaDoArquivo(it.nome), naPasta = pd ? ', na pasta <b>' + esc(pd.caminho) + '</b>' : '';
+    if (pc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no PC (pasta Downloads) e no Drive' + naPasta + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '. Pode fechar.' + sub);
+    else if (it.semPc) fim(k, it, 'ok', '✓ <b>' + esc(it.nome) + '</b> salvo no Drive' + naPasta + (d && d.texto ? ' ' + esc(d.texto) : '') + lk + '. Pode fechar.' + sub);
     else fim(k, it, 'parcial', '<b>' + esc(it.nome) + '</b>: salvo no Drive' + lk + ', mas <b>não foi salvo no PC</b>.' + sub);
   }
   // uma nova tentativa automática em falha de conexão (nunca em falta de permissão, nem quando o Drive só demorou:
@@ -744,12 +781,13 @@
     var tarde = function (e, v) { if (!e) sucesso(it, k, it.pcOk, { url: v && v.url, nome: v && v.nome, substituidos: v && v.substituidos, texto: '(o Drive respondeu com atraso)' }); };
     return salvarArquivoNoDrive(it.nome, it.blob, tarde).catch(function (e) {
       if (!explicarErro(e, it.nome).repetir) throw e;
-      atualizar(RES[k] = { estado: 'and', html: 'A conexão com o Drive falhou; tentando de novo <b>' + esc(it.nome) + '</b>…', it: it, k: k });
+      atualizar(RES[k] = { estado: 'and', drive: true, html: '<span class="gira" aria-hidden="true"></span>A conexão com o Drive falhou; tentando de novo <b>' + esc(it.nome) + '</b>… <b>aguarde</b>.', it: it, k: k });
       return new Promise(function (r) { setTimeout(r, 4000); }).then(function () { return salvarArquivoNoDrive(it.nome, it.blob, tarde); });
     });
   }
   function fim(k, it, estado, html) { atualizar(RES[k] = { estado: estado, html: html, it: it, k: k }); }
   function atualizar(r) {
+    setTimeout(travaEnvio, 0);
     var naLista = materiais().some(function (m) { return chave(m) === r.k && !situacao(m).fora; });
     if (aberto() && naLista) desenharMateriais();   // mensagem embaixo do material
     else {   // painel fechado ou arquivo salvo direto pela ferramenta: aviso no canto da tela
@@ -762,7 +800,7 @@
     montar();
     desenharMateriais();
     mostrarResumo();
-    fundo.classList.add('on');
+    fundo.classList.add('on'); travaEnvio();
     var b = mats.querySelector('.salvar:not([disabled])') || fundo.querySelector('.fechar');
     if (b) b.focus();
   }
