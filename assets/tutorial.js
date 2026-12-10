@@ -144,13 +144,16 @@
       { s: '#wk1Canvas', t: 'Week 1', d: 'Chuva prevista nos próximos 7 dias.' },
       { s: '#wk2Canvas', t: 'Week 2', d: 'Chuva prevista do 8º ao 14º dia.' },
       { s: '#mesoRainSummary', t: 'Resumo por mesorregião', d: 'Faixa de chuva de cada mesorregião nas duas semanas, para o texto da Tendência.' },
-      // aba Da Tendência (teste, 04/12/2026): lê o PNG da Tendência da ferramenta Chuva
-      { s: '#mnDrop', t: 'Arquivo da Tendência', d: 'Arraste o PNG do mapa da Tendência baixado na ferramenta Chuva (tendencia_AAAAMMDD.png, 3508 × 2480 px). JPG e a cópia do Drive também servem.' },
-      { s: '#mnStatus', t: 'Leitura', d: 'Verde: imagem lida. Laranja: parte de Minas sem cor reconhecida; compare o mapa final com a imagem antes de usar.' },
-      { s: '#mnProd', t: 'Produto', d: 'Reservatórios, Barragens (lista da ANM, níveis N3/N2/N1) ou um Município (ex.: Brumadinho).' },
-      { s: '#mnDe', t: 'Período', d: 'Vem do nome do arquivo (Tendência: os 2 dias seguintes). Confira: a imagem não traz as datas legíveis.' },
-      { s: '#mnFonte', t: 'Fonte', d: 'Texto que vai nos créditos do mapa.' },
-      { s: '#mnTabela', t: 'Tabela', d: 'Faixa em cada reservatório ou barragem; no município, a maior faixa e a predominante.' },
+      // modo Manual (teste, 10/12/2026): as mesmas sub-abas, com o mapa desenhado ou importado do PNG da Chuva
+      { s: '#mnModo', t: 'Automático ou Manual', d: 'Automático: mapas do modelo ou das imagens do CPC. Manual: o meteorologista desenha as áreas ou importa o mapa da ferramenta Chuva. As sub-abas são as mesmas nos dois.' },
+      { s: '#mnChips', t: 'Mapa em edição', d: 'Na Tendência (Week 1 e Week 2) e nos Acumulados (24 h, 3 e 5 dias), escolha qual mapa está no editor. Também dá para clicar no mapa final à direita.' },
+      { s: '#mnDe', t: 'Período do mapa', d: 'Cada mapa tem o seu período; vai no título e na validade (09h às 09h, hora local).' },
+      { s: '#mnEscala', t: 'Escala', d: '5 faixas da Tendência (padrão) ou as 12 faixas em mm dos mapas automáticos. Trocar a escala apaga as áreas do mapa (pede confirmação).' },
+      { s: '#mnNiveis', t: 'Faixa da próxima área', d: 'Escolha a faixa antes de desenhar. Na sobreposição, a faixa maior prevalece.' },
+      { s: '#mnDraw', t: 'Desenhar e Pincel', d: 'Desenhar: clique ponto a ponto e feche no 1º ponto. Pincel: segure o botão e contorne. Clique numa área para editar, mover, trocar a faixa ou excluir; Ctrl+Z desfaz.' },
+      { s: '.mnBtnArq', t: 'Importar PNG da Chuva', d: 'O mapa da Chuva ou da Tendência (PNG baixado, 3508 × 2480 px) vira áreas editáveis neste mapa, e a imagem fica por baixo para conferir.' },
+      { s: '#mnDir', t: 'Mapa final', d: 'No layout padrão, como os automáticos. PNG e CSV pelo OPÇÕES DE SALVAMENTO.' },
+      { s: '#mnTabela', t: 'Tabela', d: 'Reservatórios: faixa em cada um. Tendência e Acumulados: faixa predominante e maior faixa por mesorregião. Barragens: faixa em cada barragem ou no município.' },
       // aba Acumulados
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },
       { s: '#a24Canvas', t: 'Acumulados', d: '24 h, 3 dias e 5 dias a partir da rodada. Cada um tem o seu PNG.' },

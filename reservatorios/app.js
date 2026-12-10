@@ -734,10 +734,11 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setT
 
 tabInit();
 document.getElementById('resPeriodKpi').textContent=`${fmtDate(document.getElementById('resStart').value)} a ${fmtDate(document.getElementById('resEnd').value)}`;
-/* 04/12/2026 (EM TESTE): aba "Da Tendência" (reservatorios/manual.js) — lê o PNG da Tendência gerado na ferramenta
-   Chuva e tira a faixa em cada reservatório, barragem ou município. Recebe daqui só leitura; carregada pelo próprio app.js (a página do Apps Script não muda). */
+/* 10/12/2026 (EM TESTE): modo MANUAL (reservatorios/manual.js) — as mesmas sub-abas do automático, com o mapa desenhado
+   pelo meteorologista ou importado do PNG da ferramenta Chuva (áreas editáveis). Recebe daqui só leitura; carregada pelo próprio app.js (a página do Apps Script não muda). */
 window.RESERV_API={ RESERVOIRS, LADO_RES, POS_CIDADE_RES, MESO, cidadesPadrao, gfsValor, MODELOS_RES, modeloDados, fonteDados,
   APP:()=>APP, escala:()=>({labels:CLASS_LABELS.slice(), cores:CLASS_COLORS.map(hexRgb), lim:GFS_LIMITES.slice()}),
+  escalaPadrao:()=>{ const e=escalaGfs(0); return {labels:e.labels.slice(), cores:e.colors.map(hexRgb), lim:e.lim.slice()}; },
   datas:id=>{ const el=document.getElementById(id); return el?el.value:''; }, fmtDate };
 (function(){
   if(document.getElementById('manual')) return;
