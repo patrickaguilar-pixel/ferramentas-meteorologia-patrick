@@ -1106,7 +1106,7 @@ function criarEditorAreas(o){
     modo.addEventListener('click', function (e) { var b = e.target.closest('[data-modo]'); if (b && b.dataset.modo !== MODO) definirModo(b.dataset.modo); });
     // no Manual, o clique numa sub-aba abre o espaço manual dela (os cliques do app.js e do barragens.js não rodam)
     tabs.addEventListener('click', function (e) {
-      var t = e.target.closest('.tab'); if (!t || MODO !== 'manual') return;
+      var t = e.target.closest('.tab'); if (!t || MODO !== 'manual' || !SUBS[t.dataset.tab]) return;   // 14/12: a aba Relatório (PDF) segue o próprio clique
       e.stopImmediatePropagation(); e.preventDefault();
       document.querySelectorAll('.tabs .tab').forEach(function (x) { x.classList.remove('active'); }); t.classList.add('active');
       if (SUBS[t.dataset.tab]) { if (pronto && ATUAL) M(ATUAL).areas = features(); abrirSub(t.dataset.tab); }
@@ -1246,7 +1246,17 @@ function criarEditorAreas(o){
   window.ReservManual = {   // conferência no console e nos testes
     modo: function () { return MODO; }, estado: function () { return EST; }, atual: function () { return ATUAL; },
     linhas: function (id) { return linhasPontos(id || ATUAL); }, meso: function (id) { return mesoStats(id || ATUAL); }, opMapa: function (id) { return opMapa(id || ATUAL); },
-    importar: function (f) { importar(f); }, definirModo: definirModo, trocarMapa: trocarMapa
+    importar: function (f) { importar(f); }, definirModo: definirModo, trocarMapa: trocarMapa,
+    // 14/12/2026: para o Relatório (PDF) (reservatorios/relatorio.js)
+    preparar: function () {
+      return carregarLibs().then(function () {   // sem abrir o Manual: escala em mm e o contorno de Minas (o resto do montarMapa não é preciso)
+        if (!MM.length) montarMM();
+        if (!MG_MASK) { var mgE = ((window.BRASIL_ESTADOS && BRASIL_ESTADOS.features) || []).filter(function (f) { return f.properties.UF === 'MG'; })[0];
+          MG_MASK = mgE ? turf.feature(mgE.geometry) : turf.union(turf.featureCollection(API.MESO.features.map(function (f) { return turf.feature(f.geometry); }))); }
+      });
+    }, nomeRank: function (id, r) { return nomeRank(id, r); },
+    nAreas: function (id) { return id === ATUAL && drawnItems ? drawnItems.getLayers().length : M(id).areas.length; },
+    datas: function (id) { var m = M(id); return { de: m.de, ate: m.ate }; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

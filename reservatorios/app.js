@@ -357,6 +357,7 @@ async function generateWeekly(){ usarEscalaAba('weekly'); if(!APP.weekly.w1){ se
   else { const cv=document.getElementById('wk2Canvas'); if(cv) cv.innerHTML='<div class="status" style="margin:20px">Week 2 indisponível neste modelo (ele não vai até 14 dias).</div>'; }
   document.getElementById('wk1Png').disabled=false; document.getElementById('wk2Png').disabled=!tem2;
   const m1=renderMesoStats(APP.weekly.proc1,'mesoW1Body'); const m2=tem2?renderMesoStats(APP.weekly.proc2,'mesoW2Body'):null;
+  APP.weekly.m1=m1; APP.weekly.m2=m2; APP.weekly.labels=CLASS_LABELS.slice();   // 14/12/2026: para o texto do Relatório (PDF)
   if(!tem2){ const b2=document.getElementById('mesoW2Body'); if(b2) b2.innerHTML='<tr><td colspan="9" class="small">Week 2 indisponível neste modelo.</td></tr>'; }
   document.getElementById('mesoRainSummary').innerHTML=`<strong>Mesorregiões com maiores faixas predominantes:</strong><br>Week 1: ${rainiestNames(m1)}<br>Week 2: ${m2?rainiestNames(m2):'indisponível neste modelo'}<br><span class="small">A tabela usa a faixa predominante dentro de cada mesorregião e mostra também a maior faixa local encontrada.</span>`;
   setStatus('wkStatus',tem2?'<strong>Week 1 e Week 2 geradas.</strong> As faixas por mesorregião foram calculadas automaticamente abaixo.':'<strong>Week 1 gerada.</strong> <span class="warn">Este modelo não chega à Week 2.</span>'); }
@@ -739,10 +740,13 @@ document.getElementById('resPeriodKpi').textContent=`${fmtDate(document.getEleme
 window.RESERV_API={ RESERVOIRS, LADO_RES, POS_CIDADE_RES, MESO, cidadesPadrao, gfsValor, MODELOS_RES, modeloDados, fonteDados,
   APP:()=>APP, escala:()=>({labels:CLASS_LABELS.slice(), cores:CLASS_COLORS.map(hexRgb), lim:GFS_LIMITES.slice()}),
   escalaPadrao:()=>{ const e=escalaGfs(0); return {labels:e.labels.slice(), cores:e.colors.map(hexRgb), lim:e.lim.slice()}; },
-  datas:id=>{ const el=document.getElementById(id); return el?el.value:''; }, fmtDate };
+  datas:id=>{ const el=document.getElementById(id); return el?el.value:''; }, fmtDate,
+  mapOp:id=>MAP_OPS[id]||null };   // 14/12/2026: o desenho de cada mapa gerado (para o Relatório em PDF)
 (function(){
   if(document.getElementById('manual')) return;
   const meu=document.currentScript&&document.currentScript.src||'', v=(meu.match(/[?&]v=([^&]+)/)||[])[1]||'';
   const s=document.createElement('script'); s.src=(window.BASE_DADOS||'../')+'reservatorios/manual.js'+(v?'?v='+v:''); document.head.appendChild(s);
+  // 14/12/2026: aba "Relatório (PDF)" — Tendência Quinzenal e Reservatórios no modelo da equipe (reservatorios/relatorio.js)
+  const r=document.createElement('script'); r.src=(window.BASE_DADOS||'../')+'reservatorios/relatorio.js'+(v?'?v='+v:''); document.head.appendChild(r);
 })();
 })();

@@ -397,6 +397,9 @@
       { id: 'brPdf', nome: 'Barragens/município · boletim', tipo: 'PDF', desc: 'Texto, figura e previsão diária', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       { id: 'brCsv', nome: 'Barragens/município · tabelas', tipo: 'CSV', desc: 'Chuva por município e por barragem', onde: 'Barragens e municípios', aba: '.tab[data-tab=barr]', precisa: 'Clique em “Buscar dados do GFS” na aba Barragens e municípios' },
       // 10/12/2026 (em teste): modo Manual (reservatorios/manual.js) — mapas desenhados ou importados do PNG da Chuva
+      // 14/12/2026: aba "Relatório (PDF)" (reservatorios/relatorio.js) — aparece o botão do documento escolhido
+      { id: 'rpPdfTend', nome: 'Relatório · Tendência Quinzenal', tipo: 'PDF', desc: 'Week 1 + Week 2 com os textos (modelo da equipe)', onde: 'Relatório (PDF)', aba: '#rpTabBtn', precisa: 'Gere a Week 1 e a Week 2 (aba Tendência ou modo Manual)' },
+      { id: 'rpPdfRes', nome: 'Relatório · Reservatórios', tipo: 'PDF', desc: 'Mapa e tabela dos 17 reservatórios (modelo da equipe)', onde: 'Relatório (PDF)', aba: '#rpTabBtn', precisa: 'Gere o mapa da aba Reservatórios (ou do modo Manual)' },
       { id: 'mnPng_reserv', nome: 'Manual · Reservatórios', tipo: 'PNG', desc: 'Mapa Week 1 (desenho do meteorologista)', vista: '#mnPrev_reserv', precisa: 'Desenhe ou importe as áreas no modo Manual' },
       { id: 'mnCsv_reserv', nome: 'Manual · Reservatórios', tipo: 'CSV', desc: 'Faixa em cada reservatório', vista: '#mnPrev_reserv', precisa: 'Desenhe ou importe as áreas no modo Manual' },
       { id: 'mnPng_w1', nome: 'Manual · Tendência Week 1', tipo: 'PNG', desc: 'Desenho do meteorologista', vista: '#mnPrev_w1', precisa: 'Desenhe ou importe as áreas no modo Manual' },
@@ -454,7 +457,7 @@
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
     'reservatorios': [['#resCanvas', 'Reservatórios'], ['#wk1Canvas', 'Week 1'], ['#wk2Canvas', 'Week 2'],
-      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios'], ['#mnPrev_reserv img', 'Manual · Reservatórios'], ['#mnPrev_w1 img', 'Manual · Week 1'], ['#mnPrev_w2 img', 'Manual · Week 2'], ['#mnPrev_a24 img', 'Manual · 24 h'], ['#mnPrev_a72 img', 'Manual · 3 dias'], ['#mnPrev_a120 img', 'Manual · 5 dias'], ['#mnPrev_barr img', 'Manual · Barragens/município']]
+      ['#a24Canvas', '24 h'], ['#a72Canvas', '3 dias'], ['#a120Canvas', '5 dias'], ['#brMapa img', 'Barragens e municípios'], ['#mnPrev_reserv img', 'Manual · Reservatórios'], ['#mnPrev_w1 img', 'Manual · Week 1'], ['#mnPrev_w2 img', 'Manual · Week 2'], ['#mnPrev_a24 img', 'Manual · 24 h'], ['#mnPrev_a72 img', 'Manual · 3 dias'], ['#mnPrev_a120 img', 'Manual · 5 dias'], ['#mnPrev_barr img', 'Manual · Barragens/município'], ['#rpPrev canvas', 'Relatório (página 1)']]
   };
   // Tempo Severo e Chuva: o "Mapa final" só é desenhado quando aparece na tela; se ainda não foi,
   // a prévia é montada na hora com o mesmo layout (sem o mapa base, que demora a carregar).

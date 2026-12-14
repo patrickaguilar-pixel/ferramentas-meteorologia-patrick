@@ -154,6 +154,12 @@
       { s: '.mnBtnArq', t: 'Importar PNG da Chuva', d: 'O mapa da Chuva ou da Tendência (PNG baixado, 3508 × 2480 px) vira áreas editáveis neste mapa, e a imagem fica por baixo para conferir.' },
       { s: '#mnDir', t: 'Mapa final', d: 'No layout padrão, como os automáticos. PNG e CSV pelo OPÇÕES DE SALVAMENTO.' },
       { s: '#mnTabela', t: 'Tabela', d: 'Reservatórios: faixa em cada um. Tendência e Acumulados: faixa predominante e maior faixa por mesorregião. Barragens: faixa em cada barragem ou no município.' },
+      // aba Relatório (PDF) (14/12/2026)
+      { s: '#rpProd', t: 'Relatório em PDF', d: 'Tendência Quinzenal (segundas: Week 1 + Week 2, um texto por semana) ou Reservatórios (quintas: mapa e tabela). Sai no modelo da equipe (cabeçalho, rodapé, Open Sans).' },
+      { s: '#rpOrigem', t: 'Mapas de onde', d: 'Do modo Automático (modelo ou CPC) ou do Manual (desenho). Os mapas precisam estar gerados.' },
+      { s: '#rpEd', t: 'Edição', d: 'Sugerida pela semana (a partir da última usada neste navegador). Confira antes de enviar.' },
+      { s: '#rpTxt1', t: 'Textos das semanas', d: 'Rascunho a partir da faixa predominante e da maior faixa de cada mesorregião. Edite à vontade; a prévia acompanha.' },
+      { s: '#rpPrev', t: 'Prévia', d: 'As páginas A4 como vão sair no PDF. Salve pelo OPÇÕES DE SALVAMENTO.' },
       // aba Acumulados
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },
       { s: '#a24Canvas', t: 'Acumulados', d: '24 h, 3 dias e 5 dias a partir da rodada. Cada um tem o seu PNG.' },
