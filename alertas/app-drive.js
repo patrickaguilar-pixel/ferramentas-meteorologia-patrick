@@ -560,10 +560,12 @@ function applyAlertPreset(){
   boxes.forEach(b=>b.checked=vals.includes(b.value));
   buildMessage();
 }
+// 15/12/2026: horas sem o zero à esquerda nos textos ("às 8:30h", "7h às 19h"); na planilha e nos campos continua HH:MM
+function horaTxt(h){return String(h||'').replace(/^0(?=\d)/,'');}
 function buildMessage(){
   const type=$('type').value,t=$('time').value,dur=$('duration').value,ph=fenomenos();
   const cities=[...state.selected].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  $('message').value=`Alerta de ${type}${ph.length?' com '+textList(ph):''} às ${t}h com duração de ${dur}h. Cidades: ${textList(cities)}. FONTE: SIMGE/IGAM`;
+  $('message').value=`Alerta de ${type}${ph.length?' com '+textList(ph):''} às ${horaTxt(t)}h com duração de ${horaTxt(dur)}h. Cidades: ${textList(cities)}. FONTE: SIMGE/IGAM`;
 }
 function emitStatus(texto,tipo){$('emitStatus').className='st'+(tipo?' '+tipo:'');$('emitStatus').textContent=texto;}
 function openModal(){
@@ -578,6 +580,7 @@ function openModal(){
 $('create').onclick=()=>state.editando?abrirEdicao():openModal();
 $('cancel').onclick=()=>{$('modalback').style.display='none';if(state.renovando){fimRenovacao();state.selected.clear();updateSelection();}if(state.editando){fimEdicao();state.selected.clear();updateSelection();}};
 $('type').addEventListener('change',applyAlertPreset);
+[...$('duration').options].forEach(o=>{o.textContent=horaTxt(o.textContent);});   // "2:00 h"; o valor continua "02:00"
 ['duration','time'].forEach(id=>$(id).addEventListener('change',buildMessage));
 document.querySelectorAll('.phen').forEach(x=>x.addEventListener('change',buildMessage));
 // 12/11/2026: a mensagem nunca sai com "RENOVAÇÃO – " / "RETIFICAÇÃO – " (nem copiada, nem gravada)
@@ -1141,7 +1144,7 @@ function regioesAfetadas(nomes){
 function horasDoPeriodo(c,per){return publicacoesForm(c).filter(p=>p.periodo===per).map(p=>p.hora).join(', ');}
 function rotuloTurnoRel(t){
   const h=t&&TURNOS[t.turno];
-  return t&&t.turno?t.turno+(h?' ('+h.inicio.slice(0,2)+'h às '+h.fim.slice(0,2)+'h)':''):'';
+  return t&&t.turno?t.turno+(h?' ('+horaTxt(h.inicio.slice(0,2))+'h às '+horaTxt(h.fim.slice(0,2))+'h)':''):'';
 }
 
 /* quebra um parágrafo com trechos de estilos diferentes: segs=[{t,b,i,c,link,u}]
@@ -2223,7 +2226,7 @@ function abrirEdicao(){
   if([...$('type').options].some(o=>o.value===f.type)){$('type').value=f.type;}
   applyAlertPreset();
   document.querySelectorAll('.phen').forEach(b=>b.checked=(f.phen||[]).includes(b.value));
-  if(f.duration&&![...$('duration').options].some(o=>o.value===f.duration)){const o=document.createElement('option');o.value=f.duration;o.textContent=f.duration+' h';$('duration').appendChild(o);}
+  if(f.duration&&![...$('duration').options].some(o=>o.value===f.duration)){const o=document.createElement('option');o.value=f.duration;o.textContent=horaTxt(f.duration)+' h';$('duration').appendChild(o);}
   if(f.duration)$('duration').value=f.duration;
   if(f.time)$('time').value=f.time;
   if(f.owner)$('owner').value=f.owner;
@@ -2468,8 +2471,9 @@ function textoSite(a){
   t=t.replace(/^(?:(?:RETIFICA[ÇC][ÃA]O|RENOVA[ÇC][ÃA]O)\s*[—–:-]?\s*)+/i,'');   // no site sai só o texto padrão
   if(!t){   // sem mensagem gravada: monta no padrão
     const fen=String(a.fenomenos||'').split(/\s*,\s*/).filter(Boolean);
-    t='Alerta de '+(a.tipo||'Tempestade')+(fen.length?' com '+textList(fen):'')+' às '+(a.horario||'')+'h com duração de '+(a.duracao||'')+'h. Cidades: '+((a.cidades||[]).length?textList(a.cidades):'—')+'.';
+    t='Alerta de '+(a.tipo||'Tempestade')+(fen.length?' com '+textList(fen):'')+' às '+horaTxt(a.horario)+'h com duração de '+horaTxt(a.duracao)+'h. Cidades: '+((a.cidades||[]).length?textList(a.cidades):'—')+'.';
   }
+  t=t.replace(/\b0(\d:\d{2})\s?h\b/g,'$1h');   // mensagens gravadas antes de 15/12/2026
   if(!/FONTE\s*:/i.test(t))t=t.replace(/\s*$/,'')+' '+FONTE_SITE;
   // negrito: até a duração + o rótulo "Cidades:" (como no site); nomes das cidades e a fonte ficam normais
   const m=/^(.*?com dura[çc][ãa]o de [^.]*?h\.)\s*(?:Cidades\s*:\s*)?(.*)$/i.exec(t);

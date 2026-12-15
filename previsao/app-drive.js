@@ -63,7 +63,7 @@ function TENDENCIA_ROTINA(){
   let d0 = ""; try { d0 = S && S.date; } catch(e){}   // S ainda pode não existir quando o modelo é montado
   const ddmm = iso => { const [, m, d] = String(iso).split("-"); return `${d}/${m}`; };   // local: o ddmm global é declarado mais abaixo
   const t = d0 ? `TENDÊNCIA – ${ddmm(addDays(d0,1))} a ${ddmm(addDays(d0,2))}` : "TENDÊNCIA";
-  const v = d0 ? `VÁLIDO: 09h ${ddmm(addDays(d0,1))} às 09h ${ddmm(addDays(d0,3))}, hora local` : "";
+  const v = d0 ? `VÁLIDO: 9h ${ddmm(addDays(d0,1))} às 9h ${ddmm(addDays(d0,3))}, hora local` : "";
   return {id:"tendencia", tipo:"mapa", fixo:true, rotina:"tendencia", titulo:t, sub:v, novaPagina:true,
   mapa:{auto:true, prefixo:"tendencia_"}, paras:["A tendência é de aumento da instabilidade atmosférica sobre Minas Gerais. Favor acompanhar as próximas atualizações da previsão do tempo."], obs:OBS_CIDADES}; }
 const LOGO_SLOTS = [
@@ -162,10 +162,10 @@ function defaultState(){
 }
 function addDays(iso, n){ if (!iso) return ""; const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate()+n);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
-// 06/11/2026: "VÁLIDO: 09h 05/11 às 09h 06/11, hora local" no mapa e no PDF — início = data da previsão (ou o dia anterior ao fim), mesma hora do fim
+// 06/11/2026: "VÁLIDO: 9h 05/11 às 9h 06/11, hora local" no mapa e no PDF — início = data da previsão (ou o dia anterior ao fim), mesma hora do fim
 function validityText(v = S.val, horaLocal = false){
   if (!v || !v.date || !v.time) return "";
-  const [h, m] = v.time.split(":"), hh = String(+h).padStart(2, "0") + "h" + (m && m !== "00" ? m : "");
+  const [h, m] = v.time.split(":"), hh = +h + "h" + (m && m !== "00" ? m : "");
   const dm = iso => { const [, mm, dd] = String(iso).slice(0, 10).split("-"); return `${dd}/${mm}`; };
   const ini = S.date && S.date < v.date ? S.date : addDays(v.date, -1);
   return `VÁLIDO: ${hh} ${dm(ini)} às ${hh} ${dm(v.date)}` + ", hora local";   // 06/11/2026: sempre ", hora local" (mapa, PDF e tela)
@@ -192,12 +192,15 @@ S.bul.blocks.forEach(b => { if (b.tipo !== "texto" && !Array.isArray(b.paras)) b
 if (!_rot1){ S.bul.rot1 = true;
   if (!S.bul.blocks.some(b => b.rotina === "tendencia" || (b.mapa && b.mapa.prefixo === "tendencia_"))){
     const i = S.bul.blocks.findIndex(b => b.tipo === "chuva"); S.bul.blocks.splice(i < 0 ? S.bul.blocks.length : i + 1, 0, TENDENCIA_ROTINA()); } }
+// 15/12/2026: horas sem o zero à esquerda ("9h", não "0" + "9h"), também nos boletins já guardados no navegador
+const semZeroHora = t => typeof t === "string" ? t.replace(/(^|[^\d:])0(\d)h(?![a-z])/gi, "$1$2h") : t;
+S.bul.blocks.forEach(b => { b.sub = semZeroHora(b.sub); }); S.bul.valText = semZeroHora(S.bul.valText);
 S.opts = {...defaultState().opts, ...(S.opts||{})};
 if (!S.val) S.val = parseValidity(S.validity) || {time:"09:00", date:addDays(S.date,1), auto:true};
 // 12/11/2026: a página sempre abre com a data de HOJE (o rascunho guardava a data da última visita).
 // A pessoa ainda pode trocar a data na tela; ao reabrir, volta para hoje. Vigência automática acompanha.
 if (S.date !== todayISO()){ S.date = todayISO(); S.val = {...S.val, date:addDays(S.date, 1), auto:true}; }
-if (S.val && S.val.auto && S.val.time === "10:00") S.val.time = "09:00";   // 05/11/2026: padrão passou de 10h para 09h
+if (S.val && S.val.auto && S.val.time === "10:00") S.val.time = "09:00";   // 05/11/2026: padrão passou de 10h para 9h
 delete S.validity;
 // troca a lista antiga pelos municípios base, mantendo o que já estava preenchido nos que continuam
 if (S.namesDefaultV !== 2){ S.opts.names = true; S.namesDefaultV = 2;
@@ -1706,7 +1709,7 @@ const ddmm = iso => { const [, m, d] = iso.split("-"); return `${d}/${m}`; };
 function bulDate(){ return S.bul.dateAuto ? longDate(todayISO()).toUpperCase() : S.bul.dateText; }
 function bulVal(){
   if (!S.bul.valAuto) return S.bul.valText;
-  const t = (S.val && S.val.time) || "09:00", [h, m] = t.split(":"), hh = String(+h).padStart(2, "0") + "h" + (m && m !== "00" ? m : "");
+  const t = (S.val && S.val.time) || "09:00", [h, m] = t.split(":"), hh = +h + "h" + (m && m !== "00" ? m : "");
   const hoje = todayISO();
   return `VÁLIDO: ${hh} ${ddmm(hoje)} às ${hh} ${ddmm(addDays(hoje, 1))}, hora local`;
 }
@@ -1737,7 +1740,7 @@ function novoMapa(modelo){
   const b = {id:bid(), tipo:"mapa", titulo:"", sub:"", novaPagina:true, mapa:{auto:false}, paras:[""], obs:OBS_CIDADES};
   if (modelo === "tendencia"){
     b.titulo = `TENDÊNCIA – ${ddmm(d1)} a ${ddmm(d2)}`;
-    b.sub = `VÁLIDO: 09h ${ddmm(d1)} às 09h ${ddmm(d3)}, hora local`;
+    b.sub = `VÁLIDO: 9h ${ddmm(d1)} às 9h ${ddmm(d3)}, hora local`;
     b.paras = ["A tendência é de aumento da instabilidade atmosférica sobre Minas Gerais. Favor acompanhar as próximas atualizações da previsão do tempo."];
     b.mapa = {auto:true, prefixo:PREFIXO.tendencia};
   } else if (modelo === "sabado" || modelo === "domingo"){

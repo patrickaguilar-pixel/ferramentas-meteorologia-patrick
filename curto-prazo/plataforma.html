@@ -1,4 +1,4 @@
-<!-- CURTO PRAZO (painel de testes). 04/12/2026 v0.3: ECMWF, MONAN, 4º dia e Intervalo (só no teste).
+<!-- CURTO PRAZO (painel de testes). 15/12/2026 v0.4: período até o máximo de cada modelo. 04/12/2026 v0.3: ECMWF, MONAN, 4º dia e Intervalo (só no teste).
      09/11/2026: mesmo visual e organização das outras ferramentas (barra do topo, painéis, OPÇÕES DE SALVAMENTO). -->
 <!doctype html>
 <html lang="pt-BR">
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261214a">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261215a">
 <style>
   /* v0.3: intervalo e comparação */
   .cpInt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -27,6 +27,15 @@
   .cpCmpBtn:hover{background:var(--line-2,#eef5fb)}
   .cpCmpBtn.on{border-style:solid;border-color:var(--azure,#006cbf);background:var(--azure,#006cbf);color:#fff}
   #cpCmpBox{margin-top:-4px}
+  /* v0.4: até onde ir (máximo do modelo), avisos e legenda detalhada */
+  .grupo.cpSeg button:disabled{opacity:.4;cursor:not-allowed}
+  #cpPeriodo button{padding:6px 2px;border-radius:0;box-shadow:0 -1px 0 var(--line,#d3e4f2)}
+  .cpMax{margin-top:8px;border:1px solid var(--line,#d3e4f2);border-radius:8px;background:#fff;color:var(--ink-2,#1f3f6b);font:inherit;font-weight:600;font-size:13px;padding:6px 10px;cursor:pointer}
+  .cpMax:hover{background:var(--line-2,#eef5fb)}.cpMax.on{border-color:var(--azure,#006cbf);color:var(--azure,#006cbf)}
+  .cpAviso{font-size:12.5px;line-height:1.45;padding:8px 10px;border-left:3px solid #e0a100;background:rgba(224,161,0,.09);border-radius:4px}
+  .cpAviso div+div{margin-top:6px}
+  .cpAviso label{display:flex;gap:7px;align-items:center;margin-top:6px;font-weight:600;cursor:pointer}
+  .cpAviso[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -55,30 +64,34 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         Carregar dados</button></div>
       <div><p class="sublbl">Visão</p><span class="grupo cpSeg" style="--n:3"><button type="button" data-modo="dia">Por dia</button><button type="button" data-modo="acum">Acumulado</button><button type="button" data-modo="int">Intervalo</button></span></div>
+      <div id="cpAlcanceBox"><p class="sublbl">Até onde ir</p><span class="grupo cpSeg duas" style="--n:4" id="cpAlcance"></span></div>
       <div id="cpPeriodoBox"><p class="sublbl" id="cpPeriodoRot">Período</p><span class="grupo cpSeg duas" style="--n:4" id="cpPeriodo"></span></div>
       <div id="cpIntervaloBox" hidden><p class="sublbl">Intervalo (escolha o dia inicial e o final)</p>
         <div class="cpInt"><label>De <select id="cpIni"></select></label><label>até <select id="cpFim"></select></label></div>
-        <p class="hint">Ex.: aviso de 05 a 08 = de 09h do dia 05 às 09h do dia 08.</p></div>
+        <button type="button" class="cpMax" id="cpMaxInt">Até o máximo</button>
+        <p class="hint">Ex.: aviso de 05 a 08 = de 9h do dia 05 às 9h do dia 08.</p></div>
+      <div id="cpAviso" class="cpAviso" role="status" hidden></div>
       <div><p class="sublbl">Modelo</p><span class="grupo cpSeg duas" style="--n:5" id="cpVistas"></span>
         <button type="button" id="cpCmpBtn" class="cpCmpBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/></svg>Comparar dois modelos lado a lado</button></div>
       <div id="cpCmpBox" hidden><p class="sublbl">Comparar</p>
         <div class="cpInt"><label>Mapa 1 <select id="cpCmpA"></select></label><label>Mapa 2 <select id="cpCmpB"></select></label></div></div>
       <div class="checks"><label><input id="cpCidades" type="checkbox" checked> Cidades de referência</label></div>
+      <div id="cpDetBox" class="cpAviso" hidden><span id="cpDetTxt"></span><label><input id="cpDet" type="checkbox"> <span id="cpDetRot">Detalhar a legenda</span></label></div>
       <p class="hint">Escala: <span id="cpEscala"></span></p>
     </div>
     <details class="sec">
       <summary>Como é calculado</summary>
       <div class="secbody">
-        <p>Os dias vão das <b>09h às 09h (hora local)</b>; o dia 1 começa às 09h do dia da rodada 00Z. São 4 dias (96 h).</p>
-        <p>Cada modelo traz a chuva acumulada desde as 09h do dia 1 (24, 48, 72 e 96 h). Qualquer período sai da diferença entre dois acumulados: <b>Por dia</b> (Dia 2 = 48 h − 24 h…), <b>Acumulado</b> (desde o dia 1) e <b>Intervalo</b> (do dia inicial ao final, ex.: do dia 2 ao dia 4 = 96 h − 24 h).</p>
+        <p>Os dias vão das <b>9h às 9h (hora local)</b>; o dia 1 começa às 9h do dia da rodada 00Z. Cada modelo vai até o último dia inteiro que ele alcança: <b>GFS 15 dias, ECMWF 14, MONAN 10 e WRF 6</b>. No Comparar, vale o que os dois alcançam.</p>
+        <p>Cada modelo traz a chuva acumulada desde as 9h do dia 1 (24 h, 48 h, 72 h…). Qualquer período sai da diferença entre dois acumulados: <b>Por dia</b> (Dia 2 = 48 h − 24 h…), <b>Acumulado</b> (desde o dia 1) e <b>Intervalo</b> (do dia inicial ao final, ex.: do dia 2 ao dia 4 = 96 h − 24 h).</p>
         <p>Os dias são datas: se um modelo ainda estiver na rodada do dia anterior, o mesmo dia é lido mais adiante na rodada dele (até onde ela alcança), e a caixa de dados avisa.</p>
         <p>Todos os modelos passam pela mesma rotina: mesma grade de exibição (0,05°), mesma escala e mesmo cálculo das tabelas. Resoluções: GFS e ECMWF 0,25° (~27 km), ECMWF 0,1° (~9 km), MONAN 10 km e WRF 7 km. Parte da diferença nos máximos vem da resolução.</p>
         <p>ECMWF: dados abertos do ECMWF (licença CC BY 4.0), citados nos créditos do mapa. MONAN: modelo do CPTEC/INPE (chuva convectiva + de grande escala).</p>
       </div>
     </details>
     <details class="sec">
-      <summary>Sobre esta versão <small>v0.3</small></summary>
-      <div class="secbody"><p>v0.3 (04/12/2026): ECMWF (0,25° e 0,1°) e MONAN; 4º dia; Intervalo; comparar quaisquer dois modelos; título do mapa com as datas (o modelo vai nos créditos); tabelas com uma coluna por modelo no período escolhido.</p><p>Mapas lado a lado, tabelas por mesorregião e por cidade. Os arquivos saem pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
+      <summary>Sobre esta versão <small>v0.4</small></summary>
+      <div class="secbody"><p>v0.4 (15/12/2026): período de até 15 dias, conforme o modelo (4, 7, 10 dias ou o máximo); ajuste automático com aviso ao trocar para um modelo mais curto; legenda detalhada opcional acima de 200 mm; horas sem o zero (9h).</p><p>v0.3 (04/12/2026): ECMWF (0,25° e 0,1°) e MONAN; 4º dia; Intervalo; comparar quaisquer dois modelos; título do mapa com as datas (o modelo vai nos créditos); tabelas com uma coluna por modelo no período escolhido.</p><p>Mapas lado a lado, tabelas por mesorregião e por cidade. Os arquivos saem pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
     </details>
   </section>
 
@@ -98,13 +111,13 @@
   </section>
 </main>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261214a';</script>
-<script src="../previsao/data/geo.js?v=teste-20261214a"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261214a"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261214a"></script>
-<script src="../curto-prazo/meso.js?v=teste-20261214a"></script>
-<script src="../curto-prazo/app.js?v=teste-20261214a"></script>
-<script src="../assets/ponte-drive.js?v=teste-20261214a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261214a"></script>   <!-- Planner da semana + Sugestões -->
+<script>window.BASE_DADOS='../';window.FERRAMENTA='curto-prazo';window.VERSAO_APP='teste-20261215a';</script>
+<script src="../previsao/data/geo.js?v=teste-20261215a"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261215a"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261215a"></script>
+<script src="../curto-prazo/meso.js?v=teste-20261215a"></script>
+<script src="../curto-prazo/app.js?v=teste-20261215a"></script>
+<script src="../assets/ponte-drive.js?v=teste-20261215a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261215a"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>

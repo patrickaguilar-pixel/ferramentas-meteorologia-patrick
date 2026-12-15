@@ -108,7 +108,7 @@
     if (de.slice(0, 4) !== ate.slice(0, 4)) return br(de) + ' a ' + br(ate);
     return ddmm(de) + ' a ' + br(ate);
   }
-  function validade(de, ate) { return de && ate ? 'VÁLIDO: 09h ' + ddmm(de) + ' às 09h ' + ddmm(somaDias(ate, 1)) + ', hora local' : ''; }
+  function validade(de, ate) { return de && ate ? 'VÁLIDO: 9h ' + ddmm(de) + ' às 9h ' + ddmm(somaDias(ate, 1)) + ', hora local' : ''; }
   function munSel() { if (!MUNS) return null; var n = norm(O('barr').mun); return MUNS.features.filter(function (f) { return norm(f.properties.nome) === n; })[0] || null; }
   function barragensSel() {
     if (!ANM) return [];
@@ -1122,7 +1122,7 @@ function criarEditorAreas(o){
       '<div class="mnCorpo"><div class="mnEsq">' +
       '<div class="card mnTrab">' +
       '<div class="mnBar"><div class="mnTitTrab"><span class="small">Mapa de trabalho</span><b id="mnMapaNome"></b></div>' +
-      '<div class="mnPer"><label for="mnDe">De (09h)</label><input type="date" id="mnDe"><label for="mnAte">até o dia</label><input type="date" id="mnAte"></div>' +
+      '<div class="mnPer"><label for="mnDe">De (9h)</label><input type="date" id="mnDe"><label for="mnAte">até o dia</label><input type="date" id="mnAte"></div>' +
       '<div class="mnSeg" id="mnEscala" role="group" aria-label="Escala"><span class="small">Escala</span><button type="button" data-e="tend" title="As 5 faixas da Tendência da ferramenta Chuva">5 faixas · Tendência</button><button type="button" data-e="mm" title="As 12 faixas em mm dos mapas automáticos">12 faixas · mm</button></div></div>' +
       '<div class="mnBar mnBar2"><div id="mnNiveis" class="mnNiveis"></div>' +
       '<div class="mnAcoes"><button type="button" id="mnDraw" class="primary">Desenhar área</button>' +

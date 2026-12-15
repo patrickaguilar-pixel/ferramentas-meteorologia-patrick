@@ -386,7 +386,7 @@ function addDaysIso(v,n){if(!v)return '';const d=new Date(v+'T12:00:00');d.setDa
 function horaValidade(){return ((validUntil.value||'').split('T')[1]||'').slice(0,5)||'09:00'}
 // Previsão de Chuva: válido até o dia seguinte à previsão.
 // Tendência: válido até o dia seguinte ao último dia da tendência (ex.: 05, 2 dias -> 06 e 07 -> válido até 08).
-// A hora escolhida é mantida (09h se estiver vazia).
+// A hora escolhida é mantida (9h se estiver vazia).
 function ajustarValidade(){
   let dia='';
   if(product==='tendencia')dia=addDaysIso(trendDate2.value||addDaysIso(trendDate1.value,1)||addDaysIso(forecastDate.value,2),1);

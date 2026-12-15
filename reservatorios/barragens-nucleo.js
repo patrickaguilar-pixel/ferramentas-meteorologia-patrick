@@ -163,13 +163,13 @@
   /* ---------------- datas ---------------- */
   function soma(dataISO, dias) { var p = dataISO.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + dias)); return d.toISOString().slice(0, 10); }
   function br(dataISO) { var p = dataISO.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
-  // dia k da previsão: janela de 24 h a partir da rodada (00Z = 21h do dia anterior, hora local; 06Z = 03h)
+  // dia k da previsão: janela de 24 h a partir da rodada (00Z = 21h do dia anterior, hora local; 06Z = 3h)
   function janelas(j, horas) {
     var n = horas / 24, h0 = +j.ciclo, out = [];
     for (var k = 0; k < n; k++) {
       var ini = soma(j.data_ciclo, k), fim = soma(j.data_ciclo, k + 1), hl = (h0 + 21) % 24, dl = h0 < 3 ? -1 : 0;
       out.push({ k: k, data: ini, rotulo: br(ini), utc: j.ciclo + 'Z de ' + br(ini) + ' a ' + j.ciclo + 'Z de ' + br(fim),
-        local: ('0' + hl).slice(-2) + 'h de ' + br(soma(ini, dl)) + ' a ' + ('0' + hl).slice(-2) + 'h de ' + br(soma(fim, dl)) + ' (hora local)' });
+        local: hl + 'h de ' + br(soma(ini, dl)) + ' a ' + hl + 'h de ' + br(soma(fim, dl)) + ' (hora local)' });
     }
     return out;
   }

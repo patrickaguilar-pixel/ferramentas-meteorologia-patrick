@@ -1,4 +1,7 @@
 /*
+ * Curto Prazo v0.4 (15/12/2026): período estendido até o último dia inteiro de cada modelo (GFS 15, ECMWF 14, MONAN 10, WRF 6):
+ *   "Até onde ir" (4, 7, 10 dias ou o máximo do modelo da tela); no Comparar vale o que os DOIS modelos alcançam; trocar para um
+ *   modelo mais curto ajusta o período e avisa; legenda detalhada opcional quando passa de 200 mm em Minas.
  * Curto Prazo v0.3 (04/12/2026): ECMWF IFS 0,25° e 0,1° e MONAN 10 km, além de GFS e WRF; 4º dia (96 h);
  *   visão "Intervalo" (escolher o dia inicial e o final, ex.: aviso de 05 a 08); comparar quaisquer 2 modelos;
  *   título do mapa com as datas (o modelo fica só nos créditos).
@@ -7,11 +10,11 @@
  *
  * Lê curto-prazo/dados/<modelo>.json (gerados pelo GitHub Actions, scripts/baixar_curto_prazo.py) e usa a
  * MESMA rotina para todos os modelos:
- *   - janela 09h às 09h, hora local (12Z–12Z) da rodada 00Z;
- *   - o JSON traz os acumulados desde as 09h do dia da rodada (24, 48, 72 e 96 h). Qualquer período de
+ *   - janela 9h às 9h, hora local (12Z–12Z) da rodada 00Z;
+ *   - o JSON traz os acumulados desde as 9h do dia da rodada (24, 48, 72… h). Qualquer período de
  *     dias inteiros sai da diferença entre dois acumulados: do dia a ao dia b = acum(b) − acum(a − 1);
  *   - os dias são DATAS: se um modelo estiver numa rodada anterior, o mesmo dia é lido mais adiante na
- *     rodada dele (enquanto couber nos 4 dias), e a tela avisa;
+ *     rodada dele (enquanto couber no alcance do modelo), e a tela avisa;
  *   - grade de exibição comum de 0,05° (interpolação bilinear na grade de cada modelo);
  *   - mesma escala (12 faixas) e mesmo layout de mapa (assets/layout-mapa.js);
  *   - mesorregiões: faixa predominante e maior faixa local na grade comum + máximo em mm;
@@ -27,6 +30,19 @@
     cores: ['#f7fbff', '#e1eff7', '#c3dff0', '#9ecce5', '#74b5d7', '#4c9bc8', '#2b7eb6', '#16629a', '#0a4b7c', '#063a62', '#042a45', '#021b2e']
   };
   if (ESCALA.labels.length !== ESCALA.cores.length || ESCALA.lim.length !== ESCALA.labels.length - 1) throw new Error('escala inconsistente');
+  // legenda detalhada acima de 200 mm (mesmos degraus e cores dos Reservatórios); as 12 faixas conhecidas não mudam
+  const DEGRAUS = [250, 300, 350, 400, 450, 500], CORES_EXT = ['#5c1474', '#7f1b7e', '#a22480', '#c23674', '#db4c66', '#ef6a57'];
+  const ESCALAS_EXT = {};
+  function escalaDe(topo) {   // topo 0 = 12 faixas; 300 = … 200 - 250, 250 - 300, > 300
+    if (!topo) return ESCALA;
+    if (ESCALAS_EXT[topo]) return ESCALAS_EXT[topo];
+    const ds = DEGRAUS.filter(v => v <= topo), n = ds.length;
+    return (ESCALAS_EXT[topo] = {
+      nome: (12 + n) + ' faixas', lim: ESCALA.lim.concat(ds),
+      labels: ESCALA.labels.slice(0, 11).concat(ds.map((v, i) => `${i ? ds[i - 1] : 200} - ${v}`), '> ' + topo),
+      cores: ESCALA.cores.concat(CORES_EXT.slice(0, n))
+    });
+  }
   // ordem dos botões e das colunas das tabelas
   const MODELOS = {
     // fonte: partes do crédito do mapa, uma por linha (o layout quebra em " · ")
@@ -37,12 +53,14 @@
     wrf: { nome: 'WRF', curto: 'WRF', sub: '7 km', fonte: ['Modelo WRF 7 km - CPTEC/INPE'], res: '7 km' }
   };
   const IDS = Object.keys(MODELOS);
-  const NDIAS = 4;                                  // 09h D a 09h D+4
-  const ACUM = ['24h', '48h', '72h', '96h'];        // acumulados no JSON (dia 1 a n)
+  const DIAS_LIM = 16;                              // teto de leitura; o alcance real vem do arquivo de cada modelo
+  const ACUM = Array.from({ length: DIAS_LIM }, (_, i) => 24 * (i + 1) + 'h');   // acumulados no JSON (dia 1 a n)
+  const ALCANCES = [4, 7, 10];                      // botões "Até onde ir", além do máximo do modelo
+  const FIM = 99;                                   // dia final "até o máximo do modelo"
   const DIR = (window.BASE_DADOS || '../') + 'curto-prazo/dados/';
   const GRADE_EXIB = { A: 0.05, E: -0.05, C: -52.0, F: -13.5 };   // mesma grade de 0,05° usada no GFS de Reservatórios
-  const MEM = 'curtoPrazo.v3';
-  const S = { dados: {}, status: null, modo: 'dia', per: [1, 1], vista: 'gfs', cmp: ['gfs', 'wrf'], base: null, exib: {}, ops: {} };
+  const MEM = 'curtoPrazo.v4';
+  const S = { dados: {}, status: null, modo: 'dia', per: [1, 1], alvo: [1, 1], alc: 4, det: false, topo: 0, vista: 'gfs', cmp: ['gfs', 'wrf'], base: null, exib: {}, ops: {} };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, c = 1) => (v == null || !isFinite(v)) ? '—' : v.toFixed(c).replace('.', ',');
@@ -57,14 +75,14 @@
     if (!(g.dlat > 0 && g.dlat < 1 && g.dlon > 0 && g.dlon < 1 && g.nlat > 2 && g.nlon > 2 && g.nlat < 2000 && g.nlon < 2000)) erro('grade fora do esperado');
     if (g.lon0 > -45 || g.lon0 + g.dlon * (g.nlon - 1) < -42 || g.lat0 < -17 || g.lat0 - g.dlat * (g.nlat - 1) > -20) erro('recorte não cobre Minas Gerais');
     if (!j.produtos) erro('sem produtos');
-    let n = 0;   // quantos dias seguidos o arquivo traz (JSON antigo: 3; novo: 4)
+    let n = 0;   // quantos dias seguidos o arquivo traz
     for (const p of ACUM) {
       const pr = j.produtos[p];
       if (!pr) break;
       if (!Array.isArray(pr.mm) || pr.mm.length !== g.nlat) erro(p + ': matriz com número de linhas errado');
       for (const l of pr.mm) {
         if (!Array.isArray(l) || l.length !== g.nlon) erro(p + ': matriz com número de colunas errado');
-        for (const v of l) if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 2000) erro(p + ': valor fora do limite');
+        for (const v of l) if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 5000) erro(p + ': valor fora do limite');
       }
       n++;
     }
@@ -97,11 +115,12 @@
     S.base = ok.map(m => S.dados[m].data_ciclo).sort().pop();   // dia 1 = rodada mais recente
     const linhas = ok.map(m => {
       const j = S.dados[m], off = desloc(m);
-      const atras = off > 0 ? ` <span class="warn">— rodada de ${off} dia${off > 1 ? 's' : ''} antes: cobre até o dia ${j._ndias - off}</span>` : '';
-      const sem4 = j._ndias < NDIAS ? ' <span class="warn">— arquivo ainda sem o 4º dia</span>' : '';
-      return `<li><strong>${MODELOS[m].nome}</strong> (${MODELOS[m].res}): rodada ${dataBR(j.data_ciclo)} ${esc(j.ciclo)}Z · baixado em ${dataHoraBR(j.baixado_em)} · máx. ${ACUM.slice(0, j._ndias).map(p => `${p} ${num(j.produtos[p].max_mm)} mm`).join(' · ')}${atras}${sem4}</li>`;
+      const n = alcance(m), ks = [1, 4, j._ndias].filter((k, i, a) => k <= j._ndias && a.indexOf(k) === i);
+      const atras = off > 0 ? ` <span class="warn">— rodada de ${off} dia${off > 1 ? 's' : ''} antes</span>` : '';
+      const parcial = j.dias_max > j._ndias ? ` <span class="warn">— ${j._ndias} de ${j.dias_max} dias; o resto entra nas próximas coletas</span>` : '';
+      return `<li><strong>${MODELOS[m].nome}</strong> (${MODELOS[m].res}): rodada ${dataBR(j.data_ciclo)} ${esc(j.ciclo)}Z · <strong>vai até ${ddmm(inicioDia(n + 1))} (${n} dias)</strong> · baixado em ${dataHoraBR(j.baixado_em)} · máx. ${ks.map(k => `${k === 1 ? '24 h' : k + ' dias'} ${num(j.produtos[ACUM[k - 1]].max_mm, 0)} mm`).join(' · ')}${atras}${parcial}</li>`;
     });
-    setStatus(`<strong>Dados carregados.</strong> Dia 1 = ${dataBR(S.base)} (09h) a ${ddmm(somaDias(S.base, 1))} (09h), hora local; rodada 00Z.<ul class="cpList">` + linhas.concat(msgs).join('') + '</ul>');
+    setStatus(`<strong>Dados carregados.</strong> Dia 1 = ${dataBR(S.base)} (9h) a ${ddmm(somaDias(S.base, 1))} (9h), hora local; rodada 00Z.<ul class="cpList">` + linhas.concat(msgs).join('') + '</ul>');
     if (S.vista !== 'cmp' && !S.dados[S.vista]) S.vista = ok[0];
     desenhar();
   }
@@ -119,13 +138,22 @@
   function somaDias(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function difDias(a, b) { return Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(b + 'T12:00:00Z')) / 864e5); }
 
-  /* ---------------- períodos: [a, b] = do início do dia a (09h) ao fim do dia b (09h) ---------------- */
+  /* ---------------- períodos: [a, b] = do início do dia a (9h) ao fim do dia b (9h) ---------------- */
   const chave = p => p[0] + '-' + p[1];
   function desloc(m) { return S.base && S.dados[m] ? difDias(S.base, S.dados[m].data_ciclo) : 0; }   // dias que a rodada do modelo está atrás
-  function inicioDia(a) { return somaDias(S.base, a - 1); }   // data (09h) em que o dia a começa
+  function inicioDia(a) { return somaDias(S.base, a - 1); }   // data (9h) em que o dia a começa
+  // até que dia (contado do dia 1 da tela) o modelo vai; no Comparar, o menor dos dois
+  function alcance(m) { return S.dados[m] ? Math.max(0, S.dados[m]._ndias - desloc(m)) : 0; }
+  function maxTela() { const ms = mapasDaTela().filter(m => S.dados[m]); return ms.length ? Math.min(...ms.map(alcance)) : 4; }
+  function limite() { const mx = maxTela(); return S.alc === 'max' ? mx : Math.min(S.alc, mx); }   // quantos dias aparecem nos botões
+  function ajustar() {   // período pedido (S.alvo) -> período que cabe nos modelos da tela (S.per)
+    const mx = Math.max(1, S.modo === 'int' ? maxTela() : limite()), b = Math.min(S.alvo[1], mx);
+    S.per = S.modo === 'dia' ? [b, b] : S.modo === 'acum' ? [1, b] : [Math.min(S.alvo[0], b), b];
+  }
+  const dias = n => Array.from({ length: n }, (_, i) => i + 1);
   function periodos() {   // botões do modo atual
-    if (S.modo === 'dia') return [1, 2, 3, 4].map(k => [k, k]);
-    if (S.modo === 'acum') return [1, 2, 3, 4].map(k => [1, k]);
+    if (S.modo === 'dia') return dias(limite()).map(k => [k, k]);
+    if (S.modo === 'acum') return dias(limite()).map(k => [1, k]);
     return [S.per];
   }
   function rotulo(p, curto) {
@@ -143,9 +171,7 @@
   function motivo(m, p) {
     const j = S.dados[m];
     if (!j) return `${MODELOS[m].nome}: sem dados ${detalheStatus(m)}`;
-    const o = desloc(m);
-    if (o > 0) return `${MODELOS[m].nome}: a rodada disponível (${dataBR(j.data_ciclo)}) só cobre até ${ddmm(somaDias(j.data_ciclo, j._ndias))} 09h.`;
-    return `${MODELOS[m].nome}: o arquivo ainda não tem o 4º dia (chega na próxima coleta).`;
+    return `${MODELOS[m].nome}: a rodada de ${dataBR(j.data_ciclo)} vai até as 9h de ${ddmm(somaDias(j.data_ciclo, j._ndias))}.`;
   }
   // chuva do período na grade do modelo (mm): acum(b) − acum(a − 1), na rodada do próprio modelo
   function matriz(m, p) {
@@ -169,23 +195,33 @@
     return (mm[y][x] * (1 - tx) + mm[y][x + 1] * tx) * (1 - ty) + (mm[y + 1][x] * (1 - tx) + mm[y + 1][x + 1] * tx) * ty;
   }
   const valorEm = (m, p, lon, lat) => valor(S.dados[m], matriz(m, p), lon, lat);
-  function classe(v) { let c = 0; while (c < ESCALA.lim.length && v >= ESCALA.lim[c]) c++; return c; }
-  function exibicao(m, p) {   // grade comum de 0,05°: valor e classe por célula
+  function classe(v, E) { const L = (E || ESCALA).lim; let c = 0; while (c < L.length && v >= L[c]) c++; return c; }
+  function exibicao(m, p) {   // grade comum de 0,05°: valor por célula
     const k = chave(p);
     if (S.exib[m][k]) return S.exib[m][k];
     const W = GRADE_EXIB, gw = Math.round((-38.9 - W.C) / W.A) + 1, gh = Math.round((W.F - (-24.0)) / -W.E) + 1;
-    const val = new Float32Array(gw * gh), cls = new Uint8Array(gw * gh), j = S.dados[m], mm = matriz(m, p);
+    const val = new Float32Array(gw * gh), j = S.dados[m], mm = matriz(m, p);
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-      const v = valor(j, mm, W.C + W.A * x, W.F + W.E * y); val[y * gw + x] = v; cls[y * gw + x] = classe(v);
+      val[y * gw + x] = valor(j, mm, W.C + W.A * x, W.F + W.E * y);
     }
-    return (S.exib[m][k] = { val, cls, gw, gh });
+    return (S.exib[m][k] = { val, gw, gh, cls: {} });
+  }
+  function classes(m, p, topo) {   // faixa por célula, na legenda padrão (topo 0) ou detalhada
+    const E = exibicao(m, p), e = escalaDe(topo);
+    if (!E.cls[topo]) { const c = E.cls[topo] = new Uint8Array(E.val.length); for (let i = 0; i < c.length; i++) c[i] = classe(E.val[i], e); }
+    return E.cls[topo];
+  }
+  function maxMG(m, p) {   // maior chuva dentro de Minas, na grade dos mapas
+    const E = exibicao(m, p);
+    if (E.maxMG == null) { E.maxMG = 0; mascaras().forEach(x => x.cel.forEach(i => { if (E.val[i] > E.maxMG) E.maxMG = E.val[i]; })); }
+    return E.maxMG;
   }
   function areas(m, p) {   // trechos seguidos da mesma faixa viram retângulos (mesmo método de Reservatórios)
-    const E = exibicao(m, p), W = GRADE_EXIB;
+    const E = exibicao(m, p), CL = classes(m, p, S.topo), ES = escalaDe(S.topo), W = GRADE_EXIB;
     const x0 = Math.floor((-51.4 - W.C) / W.A), x1 = Math.ceil((-39.5 - W.C) / W.A);
     const y0 = Math.floor((-13.9 - W.F) / W.E), y1 = Math.ceil((-23.2 - W.F) / W.E);
-    const polys = ESCALA.labels.map(() => []);
-    const cl = (x, y) => (x < 0 || x >= E.gw || y < 0 || y >= E.gh) ? 0 : E.cls[y * E.gw + x];
+    const polys = ES.labels.map(() => []);
+    const cl = (x, y) => (x < 0 || x >= E.gw || y < 0 || y >= E.gh) ? 0 : CL[y * E.gw + x];
     for (let y = y0; y <= y1; y++) {
       const top = W.F + W.E * (y - 0.5), bot = W.F + W.E * (y + 0.5);
       let x = x0;
@@ -197,7 +233,7 @@
         x = xe + 1;
       }
     }
-    return polys.map((pp, i) => pp.length ? { geometry: { type: 'MultiPolygon', coordinates: pp }, fill: ESCALA.cores[i], strokeWidth: 0.15 } : null).filter(Boolean);
+    return polys.map((pp, i) => pp.length ? { geometry: { type: 'MultiPolygon', coordinates: pp }, fill: ES.cores[i], strokeWidth: 0.15 } : null).filter(Boolean);
   }
   function dentro(lon, lat, geom) {
     const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
@@ -225,11 +261,11 @@
     });
     return MASCARAS;
   }
-  function estatMeso(m, p) {
-    const E = exibicao(m, p);
+  function estatMeso(m, p, topo) {
+    const E = exibicao(m, p), CL = classes(m, p, topo || 0), ES = escalaDe(topo || 0);
     return mascaras().map(({ nome, cel }) => {
-      const cont = new Array(ESCALA.labels.length).fill(0); let mx = 0, cmax = 0;
-      for (const i of cel) { const c = E.cls[i]; cont[c]++; if (c > cmax) cmax = c; if (E.val[i] > mx) mx = E.val[i]; }
+      const cont = new Array(ES.labels.length).fill(0); let mx = 0, cmax = 0;
+      for (const i of cel) { const c = CL[i]; cont[c]++; if (c > cmax) cmax = c; if (E.val[i] > mx) mx = E.val[i]; }
       let moda = 0; for (let i = 1; i < cont.length; i++) if (cont[i] > cont[moda]) moda = i;
       return { nome, moda, cmax, mx, n: cel.length };
     });
@@ -247,7 +283,7 @@
     if (p[0] === p[1]) return dataBR(ini);
     return ini.slice(0, 4) === fim.slice(0, 4) ? `${ddmm(ini)} a ${dataBR(fim)}` : `${dataBR(ini)} a ${dataBR(fim)}`;
   }
-  function validade(p) { return `VÁLIDO: 09h ${ddmm(inicioDia(p[0]))} às 09h ${ddmm(inicioDia(p[1] + 1))}, hora local`; }
+  function validade(p) { return `VÁLIDO: 9h ${ddmm(inicioDia(p[0]))} às 9h ${ddmm(inicioDia(p[1] + 1))}, hora local`; }
   function opMapa(m, p) {
     const j = S.dados[m], ano = String(j.data_ciclo).slice(0, 4);
     return {
@@ -256,7 +292,7 @@
       credito: MODELOS[m].fonte.concat(`Rodada de ${dataBR(j.data_ciclo)}, 00Z`).join(' · ') + ` - SIMGE/IGAM, ${ano}`,
       fundo: '',
       areas: areas(m, p),
-      legenda: ESCALA.labels.map((l, i) => ({ fill: ESCALA.cores[i], label: l + ' mm' })),
+      legenda: escalaDe(S.topo).labels.map((l, i) => ({ fill: escalaDe(S.topo).cores[i], label: l + ' mm' })),
       cidades: $('cpCidades').checked ? cidades().map(c => ({ nome: c.nome, lon: c.lon, lat: c.lat })) : []
     };
   }
@@ -272,16 +308,49 @@
   function opcoesIntervalo() {
     const ini = $('cpIni'), fim = $('cpFim');
     const d = k => S.base ? ddmm(inicioDia(k)) : 'dia ' + k;
-    ini.innerHTML = [1, 2, 3, 4].map(k => `<option value="${k}"${k === S.per[0] ? ' selected' : ''}>${d(k)} (09h)</option>`).join('');
-    fim.innerHTML = [1, 2, 3, 4].filter(k => k >= S.per[0]).map(k => `<option value="${k}"${k === S.per[1] ? ' selected' : ''}>${d(k + 1)} (09h)</option>`).join('');
+    const mx = maxTela();
+    ini.innerHTML = dias(mx).map(k => `<option value="${k}"${k === S.per[0] ? ' selected' : ''}>${d(k)} (9h)</option>`).join('');
+    fim.innerHTML = dias(mx).filter(k => k >= S.per[0]).map(k => `<option value="${k}"${k === S.per[1] ? ' selected' : ''}>${d(k + 1)} (9h)</option>`).join('');
+  }
+  // "Até onde ir": 4, 7, 10 dias ou o máximo do(s) modelo(s) da tela
+  function botoesAlcance() {
+    const mx = maxTela(), ate = n => S.base ? `até ${ddmm(inicioDia(n + 1))}` : '', quem = mapasDaTela().map(m => MODELOS[m].nome).join(' e ');
+    const on = S.alc === 'max' || S.alc > mx ? 'max' : S.alc;
+    $('cpAlcance').innerHTML = ALCANCES.map(n => `<button type="button" data-alc="${n}" class="${on === n ? 'on' : ''}" aria-pressed="${on === n}"${n > mx ? ` disabled title="${esc(quem)}: vai só até ${mx} dias"` : ''}>${n} dias<small>${ate(n)}</small></button>`).join('') +
+      `<button type="button" data-alc="max" class="${on === 'max' ? 'on' : ''}" aria-pressed="${on === 'max'}" title="Tudo o que ${esc(quem)} ${mapasDaTela().length > 1 ? 'têm em comum' : 'alcança'}: ${mx} dias">Máximo<small>${mx} dias · ${S.base ? ddmm(inicioDia(mx + 1)) : ''}</small></button>`;
+    $('cpMaxInt').textContent = S.base ? `Até o máximo (${ddmm(inicioDia(mx + 1))})` : 'Até o máximo'; $('cpMaxInt').classList.toggle('on', S.per[1] === mx);
+  }
+  function colunas(n) { return n <= 4 ? 4 : n === 6 ? 3 : n === 7 || n === 8 ? 4 : 5; }   // sem botão sozinho na última linha
+  function avisos() {
+    const ms = mapasDaTela().filter(m => S.dados[m]), mx = maxTela(), av = [];
+    if (ms.length && S.alvo[1] !== FIM && S.alvo[1] > S.per[1]) {
+      const curto = ms.slice().sort((a, b) => alcance(a) - alcance(b))[0];
+      av.push(`<strong>Período ajustado:</strong> o ${MODELOS[curto].nome} vai só até ${ddmm(inicioDia(mx + 1))} (${mx} dias).`);
+    }
+    if (ms.length && S.per[1] > 4) av.push('<strong>Do 5º dia em diante, use como tendência:</strong> a precisão cai bastante com a antecedência. Prefira o acumulado de vários dias ao valor de um dia isolado.');
+    $('cpAviso').hidden = !av.length; $('cpAviso').innerHTML = av.map(t => `<div>${t}</div>`).join('');
+  }
+  function legendaDetalhada() {   // só aparece quando algum mapa da tela passa de 200 mm dentro de Minas
+    const ok = mapasDaTela().filter(m => disponivel(m, S.per)), mx = ok.length ? Math.max(...ok.map(m => maxMG(m, S.per))) : 0;
+    const topo = mx > 200 ? (DEGRAUS.find(v => v >= mx) || DEGRAUS[DEGRAUS.length - 1]) : 0;
+    S.topo = S.det ? topo : 0;
+    $('cpDetBox').hidden = !topo;
+    if (topo) {
+      $('cpDetTxt').innerHTML = `Há até <strong>${num(mx, 0)} mm</strong> em Minas. Na legenda padrão, tudo acima de 200 mm fica numa cor só.`;
+      $('cpDet').checked = S.det; $('cpDetRot').textContent = `Detalhar a legenda até ${topo} mm`;
+    }
+    const e = escalaDe(S.topo); $('cpEscala').textContent = e.nome + ': ' + e.labels.join(' · ') + ' mm';
   }
   function desenhar() {
+    ajustar();
     document.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('on', b.dataset.modo === S.modo));
     const iv = S.modo === 'int';
-    $('cpPeriodoBox').hidden = iv; $('cpIntervaloBox').hidden = !iv;
+    $('cpPeriodoBox').hidden = iv; $('cpIntervaloBox').hidden = !iv; $('cpAlcanceBox').hidden = iv;
+    botoesAlcance(); avisos(); legendaDetalhada();
+    $('cpPeriodo').style.setProperty('--n', colunas(periodos().length));
     if (iv) opcoesIntervalo();
     else $('cpPeriodo').innerHTML = periodos().map(p => `<button type="button" data-per="${chave(p)}" class="${chave(p) === chave(S.per) ? 'on' : ''}">${botaoPer(p)}</button>`).join('');
-    $('cpPeriodoRot').textContent = S.modo === 'dia' ? 'Dia (09h às 09h)' : 'Acumulado desde as 09h do dia 1';
+    $('cpPeriodoRot').textContent = S.modo === 'dia' ? 'Dia (9h às 9h do dia seguinte)' : 'Acumulado desde as 9h do dia 1';
     $('cpTabModo').textContent = $('cpTabModo2').textContent = descPeriodo(S.per);
     document.querySelectorAll('#cpVistas [data-vista]').forEach(b => { b.classList.toggle('on', b.dataset.vista === S.vista); b.classList.toggle('semdado', Object.keys(S.dados).length > 0 && !S.dados[b.dataset.vista]); });
     $('cpCmpBtn').classList.toggle('on', S.vista === 'cmp'); $('cpCmpBtn').setAttribute('aria-pressed', S.vista === 'cmp');
@@ -302,26 +371,27 @@
   }
   function descPeriodo(p) {
     if (!S.base) return '';
-    return (p[0] === p[1] ? `do dia ${p[0]}` : `de ${p[1] - p[0] + 1} dias`) + ` (09h ${ddmm(inicioDia(p[0]))} às 09h ${ddmm(inicioDia(p[1] + 1))}, hora local)`;
+    return (p[0] === p[1] ? `do dia ${p[0]}` : `de ${p[1] - p[0] + 1} dias`) + ` (9h ${ddmm(inicioDia(p[0]))} às 9h ${ddmm(inicioDia(p[1] + 1))}, hora local)`;
   }
 
   /* ---------------- tabelas: o período escolhido, uma coluna por modelo ---------------- */
   function tabelas() {
     const ms = IDS.filter(m => S.dados[m]), p = S.per;
+    const foraTh = m => disponivel(m, p) ? '' : `<div class="small">vai até ${ddmm(inicioDia(alcance(m) + 1))}</div>`;   // por que a coluna está com "—"
     const cel = (m, f) => disponivel(m, p) ? f() : `<td class="c small" title="${esc(motivo(m, p))}">—</td>`;
-    $('cpMesoHead').innerHTML = '<tr><th>Mesorregião</th>' + ms.map(m => `<th class="c">${MODELOS[m].nome}</th>`).join('') + '</tr>';
-    const est = {}; for (const m of ms) if (disponivel(m, p)) est[m] = estatMeso(m, p);
+    $('cpMesoHead').innerHTML = '<tr><th>Mesorregião</th>' + ms.map(m => `<th class="c">${MODELOS[m].nome}${foraTh(m)}</th>`).join('') + '</tr>';
+    const est = {}, ES = escalaDe(S.topo); for (const m of ms) if (disponivel(m, p)) est[m] = estatMeso(m, p, S.topo);
     const nomes = mascaras().map(x => x.nome);
     $('cpMesoBody').innerHTML = !ms.length ? '<tr><td class="small">Sem dados.</td></tr>' :
       nomes.map((n, i) => '<tr><td>' + esc(n) + '</td>' + ms.map(m => cel(m, () => {
         const e = est[m][i];
-        return `<td class="c"><span class="sw" style="background:${ESCALA.cores[e.moda]}"></span>${ESCALA.labels[e.moda]}<div class="small">até ${ESCALA.labels[e.cmax]} · máx ${num(e.mx, 0)} mm</div></td>`;
+        return `<td class="c"><span class="sw" style="background:${ES.cores[e.moda]}"></span>${ES.labels[e.moda]}<div class="small">até ${ES.labels[e.cmax]} · máx ${num(e.mx, 0)} mm</div></td>`;
       })).join('') + '</tr>').join('');
-    $('cpCidHead').innerHTML = '<tr><th>Cidade</th>' + ms.map(m => `<th class="c">${MODELOS[m].nome} (mm)</th>`).join('') + '</tr>';
+    $('cpCidHead').innerHTML = '<tr><th>Cidade</th>' + ms.map(m => `<th class="c">${MODELOS[m].nome} (mm)${foraTh(m)}</th>`).join('') + '</tr>';
     $('cpCidBody').innerHTML = !ms.length ? '<tr><td class="small">Sem dados.</td></tr>' :
       cidades().map(c => '<tr><td>' + esc(c.nome) + '</td>' + ms.map(m => cel(m, () => {
         const v = valorEm(m, p, c.lon, c.lat);
-        return `<td class="c"><span class="sw" style="background:${ESCALA.cores[classe(v)]}"></span>${num(v)}</td>`;
+        return `<td class="c"><span class="sw" style="background:${ES.cores[classe(v, ES)]}"></span>${num(v)}</td>`;
       })).join('') + '</tr>').join('');
     $('cpCsvMeso').disabled = $('cpCsvCid').disabled = !ms.length;
   }
@@ -345,7 +415,7 @@
   }
   function alertaStatus(t) { setStatus($('cpStatus').innerHTML + `<div class="warn">${esc(t)}</div>`); }
   function csv(linhas) { return new Blob(['﻿' + linhas.map(l => l.map(v => /[;"\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }); }
-  // CSV: todos os modelos; em Por dia e Acumulado, os 4 períodos do modo; em Intervalo, o intervalo escolhido
+  // CSV: todos os modelos; em Por dia e Acumulado, os períodos que aparecem nos botões; em Intervalo, o intervalo escolhido
   const periodosCsv = () => S.modo === 'int' ? [S.per] : periodos();
   const rotCsv = p => p[0] === p[1] ? `Dia ${p[0]} ${ddmm(inicioDia(p[0]))}` : `${ddmm(inicioDia(p[0]))} a ${ddmm(inicioDia(p[1] + 1))}`;
   function csvMeso() {
@@ -363,16 +433,15 @@
   }
 
   /* ---------------- escolhas lembradas neste navegador ---------------- */
-  function guardar() { try { localStorage.setItem(MEM, JSON.stringify({ modo: S.modo, per: S.per, vista: S.vista, cmp: S.cmp })); } catch (e) { } }
+  function guardar() { try { localStorage.setItem(MEM, JSON.stringify({ modo: S.modo, per: S.alvo, alc: S.alc, vista: S.vista, cmp: S.cmp })); } catch (e) { } }
   function lembrar() {
     try {
-      const o = JSON.parse(localStorage.getItem(MEM) || 'null'); if (!o) return;
+      const o = JSON.parse(localStorage.getItem(MEM) || localStorage.getItem('curtoPrazo.v3') || 'null'); if (!o) return;
+      if (o.alc === 'max' || ALCANCES.includes(o.alc)) S.alc = o.alc;
       if (['dia', 'acum', 'int'].includes(o.modo)) S.modo = o.modo;
-      if (Array.isArray(o.per) && o.per.length === 2 && o.per.every(k => k >= 1 && k <= NDIAS) && o.per[0] <= o.per[1]) S.per = o.per;
+      if (Array.isArray(o.per) && o.per.length === 2 && o.per.every(k => Number.isInteger(k) && k >= 1 && (k <= DIAS_LIM || k === FIM)) && o.per[0] <= o.per[1]) S.alvo = o.per;
       if (o.vista === 'cmp' || IDS.includes(o.vista)) S.vista = o.vista;
       if (Array.isArray(o.cmp) && o.cmp.length === 2 && o.cmp.every(m => IDS.includes(m))) S.cmp = o.cmp;
-      if (S.modo === 'dia' && S.per[0] !== S.per[1]) S.per = [S.per[0], S.per[0]];
-      if (S.modo === 'acum' && S.per[0] !== 1) S.per = [1, S.per[1]];
     } catch (e) { }
   }
 
@@ -383,16 +452,26 @@
     $('cpVistas').innerHTML = IDS.map(m => `<button type="button" data-vista="${m}" title="${esc(MODELOS[m].nome + ' · ' + MODELOS[m].res)}">${MODELOS[m].curto}<small>${MODELOS[m].sub}</small></button>`).join('');
     $('cpCmpBtn').addEventListener('click', () => { S.vista = S.vista === 'cmp' ? (S.dados[S.cmp[0]] ? S.cmp[0] : IDS.find(m => S.dados[m]) || 'gfs') : 'cmp'; desenhar(); });
     lembrar();
-    $('cpPeriodo').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { S.per = b.dataset.per.split('-').map(Number); desenhar(); } });
+    $('cpPeriodo').addEventListener('click', e => { const b = e.target.closest('[data-per]'); if (b) { S.alvo = b.dataset.per.split('-').map(Number); desenhar(); } });
+    $('cpAlcance').addEventListener('click', e => {   // no Acumulado, já mostra o total do alcance escolhido; no Por dia, só abre os dias
+      const b = e.target.closest('[data-alc]'); if (!b || b.disabled) return;
+      S.alc = b.dataset.alc === 'max' ? 'max' : +b.dataset.alc;
+      if (S.modo === 'acum') S.alvo = [1, S.alc === 'max' ? FIM : S.alc];
+      else S.alvo = S.per.map(k => Math.min(k, limite()));
+      desenhar();
+    });
+    $('cpMaxInt').addEventListener('click', () => { S.alvo = [S.per[0], FIM]; desenhar(); });
+    $('cpDet').addEventListener('change', () => { S.det = $('cpDet').checked; desenhar(); });
     document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
       if (S.modo === b.dataset.modo) return;
       S.modo = b.dataset.modo;
-      if (S.modo === 'dia') S.per = [S.per[0], S.per[0]];
-      else if (S.modo === 'acum') S.per = [1, S.per[1]];
+      const p = S.per;   // o que está na tela continua: dia inicial do período, total até o dia, ou o mesmo intervalo
+      S.alvo = S.modo === 'dia' ? [p[0], p[0]] : S.modo === 'acum' ? [1, p[1]] : p.slice();
+      if (S.modo !== 'int' && S.alc !== 'max' && S.alvo[1] > S.alc) S.alc = ALCANCES.find(n => n >= S.alvo[1]) || 'max';
       desenhar();
     }));
-    $('cpIni').addEventListener('change', () => { const a = +$('cpIni').value; S.per = [a, Math.max(a, S.per[1])]; desenhar(); });
-    $('cpFim').addEventListener('change', () => { S.per = [S.per[0], +$('cpFim').value]; desenhar(); });
+    $('cpIni').addEventListener('change', () => { const a = +$('cpIni').value; S.alvo = [a, Math.max(a, S.per[1])]; desenhar(); });
+    $('cpFim').addEventListener('change', () => { S.alvo = [S.per[0], +$('cpFim').value]; desenhar(); });
     $('cpVistas').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b) { S.vista = b.dataset.vista; desenhar(); } });
     $('cpCmpA').addEventListener('change', () => { S.cmp[0] = $('cpCmpA').value; desenhar(); });
     $('cpCmpB').addEventListener('change', () => { S.cmp[1] = $('cpCmpB').value; desenhar(); });
@@ -410,10 +489,9 @@
     });
     $('cpCsvMeso').addEventListener('click', csvMeso);
     $('cpCsvCid').addEventListener('click', csvCid);
-    $('cpEscala').textContent = ESCALA.nome + ': ' + ESCALA.labels.join(' · ') + ' mm';
     desenhar();
     carregar();
   }
-  window.CurtoPrazo = { ESCALA, MODELOS, classe, matriz, valorEm, estatMeso: (m, p) => estatMeso(m, p), opMapa, _S: S };   // para conferência no console
+  window.CurtoPrazo = { ESCALA, escalaDe, MODELOS, alcance, maxMG, classe, matriz, valorEm, estatMeso: (m, p) => estatMeso(m, p), opMapa, _S: S };   // para conferência no console
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

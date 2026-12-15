@@ -679,7 +679,8 @@
     sec.innerHTML =
       '<div class="grid"><aside class="card">' +
       '<h2>Barragens e municípios · 72 / 96 h</h2>' +
-      '<div class="small">Boletins “Previsão para as próximas 72/96 horas” das <b>barragens níveis 2 e 3</b> e de <b>Brumadinho</b>. Mesma chuva do GFS das outras abas (acumulado desde a rodada).</div>' +
+      '<div class="small">Boletins “Previsão para as próximas 72/96 horas” das <b>barragens níveis 2 e 3</b> e de <b>Brumadinho</b>. Chuva acumulada do GFS desde a rodada.</div>' +
+      '<div class="small" style="margin:8px 0;padding:7px 10px;border-left:3px solid #e0a100;background:rgba(224,161,0,.08);border-radius:4px"><b>Esta aba usa sempre o GFS.</b> A “Fonte” escolhida acima vale para Reservatórios, Tendência e Acumulados; o critério de emissão das barragens é calculado só com o GFS.</div>' +
       '<label for="brCiclo">Rodada do GFS</label><div class="row"><select id="brCiclo"><option value="00">00Z</option><option value="06">06Z</option></select><button id="brBuscar" class="primary">Buscar dados do GFS</button></div>' +
       '<label for="brProduto">Produto</label><select id="brProduto"><option value="barragens">Barragens (níveis marcados abaixo)</option><option value="brumadinho">Brumadinho - MG</option><option value="municipio">Outro município</option></select>' +
       '<div id="brMunBox" hidden><label for="brMunicipio">Município em destaque</label><input id="brMunicipio" type="text" list="brMunLista" value="Brumadinho" autocomplete="off"><datalist id="brMunLista"></datalist></div>' +

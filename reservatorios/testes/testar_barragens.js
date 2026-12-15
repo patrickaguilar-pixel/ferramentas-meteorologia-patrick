@@ -56,7 +56,7 @@ t('janelas dos dias (00Z e 06Z)', () => {
   assert.deepStrictEqual(w.map(x => x.rotulo), ['28/01/2025', '29/01/2025', '30/01/2025', '31/01/2025']);
   assert.strictEqual(w[0].local, '21h de 27/01/2025 a 21h de 28/01/2025 (hora local)');
   const w6 = N.janelas(Object.assign({}, J, { ciclo: '06' }), 72);
-  assert.strictEqual(w6.length, 3); assert.strictEqual(w6[0].local, '03h de 28/01/2025 a 03h de 29/01/2025 (hora local)');
+  assert.strictEqual(w6.length, 3); assert.strictEqual(w6[0].local, '3h de 28/01/2025 a 3h de 29/01/2025 (hora local)');
 });
 t('gatilho: 100 mm/dia, 100 mm em 72 h, raio', () => {
   const K = JSON.parse(JSON.stringify(J));

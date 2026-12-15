@@ -85,7 +85,7 @@
       return;
     }
     el.className = 'stbox aviso';
-    el.innerHTML = M.mergeEstado === 'semMes' ? '<strong>O MERGE de ' + esc(nome) + ' ainda não está disponível.</strong> O CPTEC publica o mês completo nos primeiros dias do mês seguinte; a coleta roda todo dia às 08h41. Os produtos de satélite e o teste contra o satélite ficam desligados.'
+    el.innerHTML = M.mergeEstado === 'semMes' ? '<strong>O MERGE de ' + esc(nome) + ' ainda não está disponível.</strong> O CPTEC publica o mês completo nos primeiros dias do mês seguinte; a coleta roda todo dia às 8h41. Os produtos de satélite e o teste contra o satélite ficam desligados.'
       : '<strong>Não foi possível carregar o MERGE.</strong> ' + esc(String(M.mergeEstado).replace(/^erro:/, '')) + '. Recarregue a página mais tarde.';
   }
 

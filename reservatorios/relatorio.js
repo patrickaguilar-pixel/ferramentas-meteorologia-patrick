@@ -295,7 +295,7 @@
     var R = window.MODELO_RELATORIO_RES, P = PROD.tend, pags = [], aviso = '';
     var p1 = []; cabecalho(p1, R, P.capa); capa(P, d, p1);
     var y = 102.2, LH = 6.33;
-    P.apresentacao.forEach(function (par, i) { if (i) y += LH; y = quebrar(par, MX, y, TW, 12, LH, p1, { alin: 'j' }); });
+    P.apresentacao.forEach(function (par, i) { if (i) y += LH; y = quebrar(par.replace('do modelo GFS', 'do modelo ' + (d.modelo || 'GFS')), MX, y, TW, 12, LH, p1, { alin: 'j' }); });
     pags.push(p1);
     var MW = 150, MH = MW * 210 / 297;
     [0, 1].forEach(function (k) {
@@ -316,7 +316,7 @@
   function montarRes(d) {
     var R = window.MODELO_RELATORIO_RES, P = PROD.res, pags = [], aviso = '';
     var p1 = []; cabecalho(p1, R, P.capa); capa(P, d, p1);
-    var LH = 5.78, y = quebrar(P.apresentacao[0], MX, 103.2, TW, 12, LH, p1, { alin: 'j', recuo: 12.7 });
+    var LH = 5.78, y = quebrar(P.apresentacao[0].replace('do modelo GFS', 'do modelo ' + (d.modelo || 'GFS')), MX, 103.2, TW, 12, LH, p1, { alin: 'j', recuo: 12.7 });
     var yh = y - LH + 14.7;
     p1.push({ k: 't', s: 'TENDÊNCIA DE PRECIPITAÇÃO (mm) NOS PRÓXIMOS 7 DIAS', f: 'B', pt: 12, x: MX, y: yh });
     var yT = tabelaRes(p1, d.linhas, yh + 10.6);
@@ -430,13 +430,22 @@
   /* ======================= tela ======================= */
   var PROD_ATUAL = PROD[EST.prod] ? EST.prod : 'tend', DADOS = null, armado = 0;
   function st(t, c) { var e = $('rpStatus'); if (e) { e.className = 'status' + (c ? ' rp-' + c : ''); e.innerHTML = t; } }
-  function chaveTextos(d) { return d && d.mapas ? d.mapas.map(function (m) { return (m.de || '') + '_' + (m.ate || ''); }).join('|') + '|' + origem('tend') : ''; }
+  // 15/12/2026: a chave leva a fonte e a rodada do mapa: trocar o modelo não deixa o texto de um modelo com o mapa de outro
+  function chaveTextos(d) { return d && d.mapas ? d.mapas.map(function (m) { return (m.de || '') + '_' + (m.ate || ''); }).join('|') + '|' + origem('tend') + (origem('tend') === 'auto' ? '|' + d.mapas.map(function (m) { return (m.op && m.op.credito || '') + (m.op && m.op.textoValidade || ''); }).join('|') : '') : ''; }
+  // textos já escritos para outros mapas (ex.: outro modelo) ficam guardados e voltam quando o mapa voltar
+  function guardarTextos() { var T = EST.textos.tend; if (!T || !T.chave) return; var h = (EST.textos.antes || []).filter(function (x) { return x.chave !== T.chave; }); h.unshift(T); EST.textos.antes = h.slice(0, 8); }
+  // "modelo GFS" da APRESENTAÇÃO conforme o mapa (modo Automático); as imagens do CPC são do GFS e o Manual mantém o texto do modelo
+  function modeloDoMapa(prod) {
+    if (origem(prod) === 'manual' || !API) return 'GFS';
+    var A = API.APP(), x = prod === 'tend' ? (A.weekly || {}).proc1 : (A.reserv || {}).proc, M = x && x.gfs && API.MODELOS_RES[x.modelo];
+    return M ? M.sub.replace(/^Modelo /, '') : 'GFS';
+  }
   function camposDoc(prod, d) {
     var elab = $('rpElab').value || hojeIso();
     return {
       periodo: periodoExtenso(d.mapas[0].de, d.mapas[d.mapas.length - 1].ate),
       edicao: ('0' + (parseInt($('rpEd').value, 10) || edicaoSugerida(prod, elab))).slice(-2),
-      temporada: $('rpTemp').value.trim(), elab: elab
+      temporada: $('rpTemp').value.trim(), elab: elab, modelo: modeloDoMapa(prod)
     };
   }
   function preencherCampos() {
@@ -463,6 +472,7 @@
       if (!d.ok) { desenharVazio(); $('rpPdfTend').disabled = $('rpPdfRes').disabled = true; st(esc(d.falta), 'aviso'); return; }
       if (p === 'tend') {
         var k = chaveTextos(d), T = EST.textos.tend || {};
+        if (T.chave !== k) { guardarTextos(); T = (EST.textos.antes || []).filter(function (x) { return x.chave === k; })[0] || {}; if (T.chave) { EST.textos.tend = T; gravar(); } }
         if (T.chave !== k || (!T.t1 && !T.t2)) { var a = textosAutomaticos(d); EST.textos.tend = { chave: k, t1: a[0], t2: a[1] }; gravar(); }
         $('rpTxt1').value = EST.textos.tend.t1 || ''; $('rpTxt2').value = EST.textos.tend.t2 || '';
         $('rpSem1').textContent = 'Semana 1 (' + periodoCurto(d.mapas[0].de, d.mapas[0].ate) + ')';
@@ -610,6 +620,7 @@
     tabs.addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t && t !== bt) { try { sessionStorage.removeItem('reservRelAberta'); } catch (x) { } } });
     if (aberta) setTimeout(abrir, 300);
   }
+  window.addEventListener('reservDados', function () { var s = $('relRes'); if (s && s.classList.contains('active')) previa(); });   // trocou a fonte com a aba aberta
   window.ReservRelatorio = {   // conferência no console e nos testes
     previa: previa, dados: dados, textos: function () { return DADOS && DADOS.ok && DADOS.meso ? textosAutomaticos(DADOS) : null; },
     textoSemana: textoSemana, edicao: edicaoSugerida, escolher: escolherProd, montar: function () { return montarAtual(); }

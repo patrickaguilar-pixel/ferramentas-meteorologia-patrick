@@ -291,7 +291,7 @@
     $('relTexto').value = (g && g.texto) || textoAutomatico();
   }
   function dataBR(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '—'; }
-  function periodo() { return 'Período de Vigência: ' + dataBR($('relIni').value) + ' até às ' + ($('relHora').value.trim() || '15h') + ' do dia ' + dataBR($('relFim').value); }
+  function periodo() { return 'Período de Vigência: ' + dataBR($('relIni').value) + ' até às ' + (($('relHora').value.trim() || '15h').replace(/^0(?=\d)/, '')) + ' do dia ' + dataBR($('relFim').value); }
   function st(t, c) { var e = $('relStatus'); e.className = 'stbox' + (c ? ' ' + c : ''); e.innerHTML = t; }
 
   var fila = 0;
