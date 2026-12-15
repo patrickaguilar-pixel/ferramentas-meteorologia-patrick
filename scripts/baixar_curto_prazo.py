@@ -74,7 +74,8 @@ CAIXA = {"oeste": -52.0, "leste": -39.0, "norte": -13.5, "sul": -23.5}
 def limite_janela(n):                          # limite físico do acumulado de n dias
     return [600.0, 1000.0, 1500.0, 2000.0][n - 1] if n <= 4 else 2000.0 + 250.0 * (n - 4)
 LIMITE_ACUM_MM = 5000.0
-TOL_MM = 0.3
+TOL_MM = 0.3                                   # queda tolerada do acumulado entre dois dias (arredondamento do GRIB)
+TOL_LONGO_MM = 1.0                             # do 5º dia em diante: o passo de compactação cresce com o acumulado global
 BRT = timezone(timedelta(hours=-3))           # Brasília (sem horário de verão desde 2019)
 
 GFS_HOST = "nomads.ncep.noaa.gov"
@@ -555,7 +556,9 @@ def conferir_passo(acum, h):
     if a not in acum:
         return
     pior = max(x - y for la, lb in zip(acum[a], acum[h]) for x, y in zip(la, lb))
-    if pior > TOL_MM:
+    if pior > 0.1:
+        log(f"  f{a:03d} -> f{h:03d}: maior queda do acumulado {pior:.2f} mm")
+    if pior > (TOL_MM if h <= H0 + 24 * DIAS_MIN else TOL_LONGO_MM):
         raise ValueError(f"acumulado f{a:03d} maior que f{h:03d} em {pior:.1f} mm: dado inconsistente")
 
 
@@ -609,10 +612,13 @@ def processar(modelo, data, destino, dias_ja=0):
     if dias <= dias_ja:
         log(f"  sem dia novo (o arquivo já tem {dias_ja} de {spec['dias']} dias).")
         return dias_ja, motivo
-    produtos = {}
+    produtos, antes = {}, None
     for n in range(1, dias + 1):
         a, b, k = H0, H0 + 24 * n, f"{24 * n}h"
         mm = [[round(max(0.0, y - x), 1) for x, y in zip(la, lb)] for la, lb in zip(acum[a], acum[b])]
+        if antes:      # o total nunca diminui: a pequena queda do arredondamento (já conferida acima) é retirada
+            mm = [[max(x, y) for x, y in zip(la, lb)] for la, lb in zip(antes, mm)]
+        antes = mm
         mx = max(max(l) for l in mm)
         if mx > limite_janela(n):
             raise ValueError(f"{k}: máximo {mx:.1f} mm acima do limite físico")
@@ -621,10 +627,6 @@ def processar(modelo, data, destino, dias_ja=0):
                        "inicio_local": de.astimezone(BRT).strftime("%Y-%m-%dT%H:%M-03:00"),
                        "fim_local": ate.astimezone(BRT).strftime("%Y-%m-%dT%H:%M-03:00"),
                        "max_mm": round(mx, 1), "mm": mm}
-    ks = list(produtos)
-    for p, q in zip(ks, ks[1:]):
-        if any(x > y + TOL_MM for lx, ly in zip(produtos[p]["mm"], produtos[q]["mm"]) for x, y in zip(lx, ly)):
-            raise ValueError(f"{p} maior que {q} em algum ponto: dado inconsistente")
     usados = {H0 + 24 * n for n in range(0, dias + 1)}
     arquivos = [r for r in arquivos if r["h"] in usados]
     saida = {
