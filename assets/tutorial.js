@@ -164,7 +164,7 @@
       { s: '#accGenerate', t: 'Gerar acumulados', d: 'Só se mudar as imagens ou as datas.' },
       { s: '#a24Canvas', t: 'Acumulados', d: '24 h, 3 dias e 5 dias a partir da rodada. Cada um tem o seu PNG.' },
       // aba Barragens e municípios
-      { s: '#brCiclo', t: 'Rodada', d: 'Abre sozinha com a rodada do topo. Troque e clique em Buscar se precisar.' },
+      { s: '#brCiclo', t: 'Rodada', d: 'Esta aba usa sempre o GFS; a Fonte do topo não muda este mapa. Troque a rodada e clique no botão para carregar. O quadro acima mostra qual dado está no mapa.' },
       { s: '#brProduto', t: 'Produto', d: 'Barragens (níveis marcados abaixo), Brumadinho - MG ou outro município.' },
       { s: '#brHorizonte', t: 'Horizonte', d: '96 h (4 dias) ou 72 h (3 dias), sempre a partir da rodada.' },
       { s: '#brEscala', t: 'Escala', d: 'A dos boletins de barragens (0–5 … > 250) ou a de 15 faixas.' },

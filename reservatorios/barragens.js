@@ -140,8 +140,18 @@
     if (window.jspdf && window.jspdf.jsPDF) return;
     await carregarScript(BASE + 'previsao/lib/jspdf.umd.min.js' + (QV ? '?' + QV : ''));
   }
+  // 15/12/2026: diz de onde vem o dado DESTE mapa e o que o botão faz (a Fonte do topo não vale para esta aba)
+  function origemDado() {
+    var el = $('brOrigem'), btn = $('brBuscar'), c = $('brCiclo').value; if (!el || !btn) return;
+    var f = document.getElementById('fonteDados'), o = f && f.options[f.selectedIndex], outra = f && f.value !== 'gfs' && o ? o.textContent.trim() : '';
+    el.innerHTML = '<b>Dado deste mapa: ' + (S.J ? 'GFS, rodada ' + esc(S.ciclo) + 'Z de ' + N.br(S.J.data_ciclo) : 'GFS (ainda não carregado)') + '</b>' +
+      (S.aviso ? '<br>' + S.aviso : '') +
+      '<br>' + (outra ? 'No topo está <b>' + esc(outra) + '</b>, mas isso não muda esta aba: ela' : 'Esta aba') + ' usa sempre o GFS. A Fonte do topo vale para Reservatórios, Tendência e Acumulados.';
+    btn.textContent = S.J && c !== S.ciclo ? 'Carregar o GFS ' + c + 'Z' : 'Recarregar o GFS';
+    btn.title = 'Busca só a rodada do GFS escolhida ao lado. Não usa o modelo escolhido em "Fonte", no topo.';
+  }
   async function buscarGfs() {
-    var c = $('brCiclo').value, btn = $('brBuscar');
+    var c = $('brCiclo').value, btn = $('brBuscar'), antes = S.J, cAntes = S.ciclo;
     btn.disabled = true; status('Buscando a rodada <b>' + c + 'Z</b> do GFS…');
     try {
       await garantirMunicipios();
@@ -149,17 +159,21 @@
       if (!r.ok) throw new Error('ainda não há dados do GFS para o ciclo ' + c + 'Z');
       var j = N.validar(await r.json());
       S.J = j; S.ciclo = c; S.calc = null;
+      var d = new Date(), hora = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+      S.aviso = !antes ? '' : cAntes === c && antes.data_ciclo === j.data_ciclo && antes.baixado_em === j.baixado_em
+        ? 'Conferido às ' + hora + ': não há GFS ' + c + 'Z mais novo, por isso o mapa não mudou.'
+        : 'Atualizado às ' + hora + '.';
       conferirBarragens();
       status('Rodada <b>' + c + 'Z de ' + N.br(j.data_ciclo) + '</b> carregada (baixada em ' + esc(fmtDataHora(j.baixado_em)) + '). Somas dos dias conferidas com o acumulado de 72 h e 96 h.', 'ok');
       gerar();
     } catch (e) {
       if (!e.faltamProdutos) console.error(e);
-      S.J = null; S.calc = null; S.fig = null; habilitar(false);   // não deixa na tela números de outra rodada
+      S.J = null; S.aviso = ''; S.calc = null; S.fig = null; habilitar(false);   // não deixa na tela números de outra rodada
       $('brMapa').innerHTML = ''; $('brTabMun').innerHTML = ''; $('brTabBarr').innerHTML = ''; $('brDias').innerHTML = ''; $('brTexto').value = '';
       status(e.faltamProdutos
         ? '<b>O arquivo do GFS desta rodada ainda não tem a chuva de cada dia.</b> O coletor foi atualizado para gerar o acumulado de 96 h e os dias 1 a 4; eles aparecem na próxima atualização automática (a cada 2 horas). Tente de novo mais tarde.'
         : 'Não foi possível usar o GFS: ' + esc(e.message), 'erro');
-    } finally { btn.disabled = false; }
+    } finally { btn.disabled = false; origemDado(); }
   }
   function status(html, tipo) { var el = $('brStatus'); el.innerHTML = html; el.className = 'status' + (tipo ? ' br-' + tipo : ''); }
 
@@ -680,8 +694,8 @@
       '<div class="grid"><aside class="card">' +
       '<h2>Barragens e municípios · 72 / 96 h</h2>' +
       '<div class="small">Boletins “Previsão para as próximas 72/96 horas” das <b>barragens níveis 2 e 3</b> e de <b>Brumadinho</b>. Chuva acumulada do GFS desde a rodada.</div>' +
-      '<div class="small" style="margin:8px 0;padding:7px 10px;border-left:3px solid #e0a100;background:rgba(224,161,0,.08);border-radius:4px"><b>Esta aba usa sempre o GFS.</b> A “Fonte” escolhida acima vale para Reservatórios, Tendência e Acumulados; o critério de emissão das barragens é calculado só com o GFS.</div>' +
-      '<label for="brCiclo">Rodada do GFS</label><div class="row"><select id="brCiclo"><option value="00">00Z</option><option value="06">06Z</option></select><button id="brBuscar" class="primary">Buscar dados do GFS</button></div>' +
+      '<div id="brOrigem" class="small" role="status" aria-live="polite" style="margin:10px 0;padding:8px 10px;border-left:3px solid #e0a100;background:rgba(224,161,0,.08);border-radius:4px;line-height:1.5"></div>' +
+      '<label for="brCiclo">Rodada do GFS para este mapa</label><div class="row"><select id="brCiclo"><option value="00">00Z</option><option value="06">06Z</option></select><button id="brBuscar" class="primary">Recarregar o GFS</button></div>' +
       '<label for="brProduto">Produto</label><select id="brProduto"><option value="barragens">Barragens (níveis marcados abaixo)</option><option value="brumadinho">Brumadinho - MG</option><option value="municipio">Outro município</option></select>' +
       '<div id="brMunBox" hidden><label for="brMunicipio">Município em destaque</label><input id="brMunicipio" type="text" list="brMunLista" value="Brumadinho" autocomplete="off"><datalist id="brMunLista"></datalist></div>' +
       '<div class="row"><div><label for="brHorizonte">Horizonte</label><select id="brHorizonte"><option value="96">96 horas (4 dias)</option><option value="72">72 horas (3 dias)</option></select></div>' +
@@ -735,6 +749,10 @@
     });
     var rs = ls('barrRepr3'); if (rs && REPRES.some(function (r) { return r.id === rs; })) S.repr = rs;
     $('brBuscar').addEventListener('click', buscarGfs);
+    $('brCiclo').addEventListener('change', origemDado);
+    document.addEventListener('change', function (e) { if (e.target && e.target.id === 'fonteDados') origemDado(); });
+    window.addEventListener('reservDados', origemDado);
+    origemDado();
     ['brProduto', 'brHorizonte', 'brEscala', 'brCidades'].forEach(function (k) { $(k).addEventListener('change', function () { if (k === 'brProduto') trocarProduto(); gerar(); }); });
     $('brMunicipio').addEventListener('change', function () { var f = S.munIdx && S.munIdx[norm(this.value)]; if (!f) { status('Município “' + esc(this.value) + '” não encontrado. Escolha um nome da lista.', 'erro'); return; } this.value = f.properties.nome; gerar(); });
     $('brAtencao').addEventListener('change', function () { $('brAtencaoTxt').hidden = !this.checked; });
@@ -837,6 +855,7 @@
   }
   var aberta = false;
   async function abrir() {
+    origemDado();
     if (aberta) return; aberta = true;
     try {
       await Promise.all([garantirMunicipios(), carregarAnm()]); aplicarLista();

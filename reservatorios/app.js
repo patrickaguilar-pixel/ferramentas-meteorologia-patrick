@@ -129,7 +129,7 @@ function faixasEscolhidas(){ return '12'; }
 function atualizarChip(){
   const ch=document.getElementById('legendaChip'); if(!ch) return;
   const gfs=typeof fonteDados!=='function'||fonteDados()==='gfs', aba=(document.querySelector('.tab.active')||{dataset:{}}).dataset.tab, t=EXT_ABA[aba]||0;
-  ch.textContent=!gfs?'Legenda: 15 faixas (imagens do CPC)':aba==='barr'?'Legenda: escala própria da aba Barragens':t?`Legenda desta aba: ${escalaGfs(t).labels.length} faixas (até > ${fmtMm(t)} mm)`:'Legenda: 12 faixas (até > 200 mm)';
+  ch.textContent=aba==='barr'?'A aba Barragens não usa esta Fonte: sempre GFS':!gfs?'Legenda: 15 faixas (imagens do CPC)':t?`Legenda desta aba: ${escalaGfs(t).labels.length} faixas (até > ${fmtMm(t)} mm)`:'Legenda: 12 faixas (até > 200 mm)';
   ch.classList.toggle('ext',!!(gfs&&t&&aba!=='barr'));
 }
 // com as imagens do CPC a classe vem da cor da imagem (15 faixas), então só o GFS usa a escala de 12 faixas (+ extensão)
@@ -756,6 +756,7 @@ function renderGatilhoAba(aba){
 window.RESERV_GATILHO={ avaliar:j=>avaliarGatilho200(j), topo:aba=>EXT_ABA[aba]||0, escala:t=>escalaGfs(t) };
 montarSeletorFonte();
 textosModelo();
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.tab')) setTimeout(atualizarChip,0); });   // a aba Barragens é criada fora daqui
 // um painel no topo de cada aba do GFS (Reservatórios, Tendência, Acumulados); a aba Barragens tem escala própria
 (function(){ Object.keys(ABAS_GAT).forEach(aba=>{ const sec=document.getElementById(aba); if(sec&&!document.getElementById('gat_'+aba)){ const d=document.createElement('div'); d.id='gat_'+aba; d.className='gatilho'; d.hidden=true; sec.insertBefore(d,sec.firstChild); } }); aplicarEscala(); })();
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTimeout(atualizarChip,0)));
