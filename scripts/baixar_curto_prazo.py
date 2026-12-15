@@ -9,21 +9,27 @@ estrutura (curto-prazo/dados/<gfs|wrf|ecmwf|ecmwf01|monan>.json).
   monan    MONAN 10 km (CPTEC/INPE)              dataserver, NetCDF-4/HDF5 global de 5,1 GB por horário;
            lê só o bloco de MG de rainc + rainnc por byte-range (~6 MB por horário)        (04/12/2026)
 
-Janela (igual à validade dos mapas: "VÁLIDO: 09h DD/MM às 09h DD/MM, hora local")
-  Rodada 00Z do dia D.  12Z = 09h em Brasília.
+Janela (igual à validade dos mapas: "VÁLIDO: 9h DD/MM às 9h DD/MM, hora local")
+  Rodada 00Z do dia D.  12Z = 9h em Brasília.
     24h = 12Z D -> 12Z D+1   (f036 - f012)
     48h = 12Z D -> 12Z D+2   (f060 - f012)
     72h = 12Z D -> 12Z D+3   (f084 - f012)
     96h = 12Z D -> 12Z D+4   (f108 - f012)   (4º dia, 04/12/2026)
+    ... e assim por diante, de 24 em 24 h, até o último dia INTEIRO que o modelo alcança (15/12/2026):
+    GFS 15 dias (f372 de 384) · ECMWF 0,25° e 0,1° 14 dias (f348 de 360) · MONAN 10 dias (f252 de 264) ·
+    WRF 6 dias (f156 de 168).
+  Os 4 primeiros dias são obrigatórios. Do 5º em diante, se um horário ainda não saiu ou falhou numa
+  conferência, o arquivo é gravado até o último dia bom ("dias" < "dias_max") e a próxima execução
+  tenta completar a mesma rodada.
   Todos os modelos trazem a chuva acumulada desde o início da rodada; a chuva da janela é a
   diferença entre dois acumulados. Qualquer intervalo de dias (ex.: do dia 2 ao dia 4) sai da
   diferença entre dois destes acumulados, na página.
   Unidades: APCP (GFS, WRF) em kg m-2 = mm; tp do ECMWF em metros (x 1000); MONAN em mm.
 
-Estrutura do JSON (igual para todos os modelos; versao 2 = com 96h)
-  versao, modelo, fonte, ciclo, data_ciclo, rodada_utc, baixado_em, unidade "mm", janela,
+Estrutura do JSON (igual para todos os modelos; versao 3 = com "dias" e "dias_max")
+  versao, modelo, fonte, ciclo, data_ciclo, rodada_utc, baixado_em, unidade "mm", janela, dias, dias_max,
   grade {lat0 (norte), lon0 (oeste), dlat, dlon (graus, positivos), nlat, nlon}  -> regular, linhas do norte para o sul
-  produtos {"24h"|"48h"|"72h"|"96h": {de_utc, ate_utc, inicio_local, fim_local, max_mm, mm: [[...], ...]}}
+  produtos {"24h"|"48h"|...|"<24 x dias>h": {de_utc, ate_utc, inicio_local, fim_local, max_mm, mm: [[...], ...]}}
   arquivos [{h, bytes, sha256}]   (MONAN: bytes lidos e sha256 do recorte)
 
 Cuidados
@@ -33,7 +39,7 @@ Cuidados
     acumulado), a unidade e que o período é exatamente 0-XX h.
   - MONAN: confere unidade "mm", grade regular de 0,1°, latitudes crescentes, valor de preenchimento.
   - Grade regular e igual em todos os horários do modelo; valores finitos, sem negativos, limites
-    físicos; 24h <= 48h <= 72h <= 96h; o acumulado desde 0 h nunca diminui.
+    físicos; cada acumulado >= o anterior; o acumulado desde 0 h nunca diminui.
   - Um modelo que falhar não afeta os outros; o JSON anterior continua até chegar uma rodada nova válida.
   - Grava em arquivo temporário e troca de uma vez (a página nunca vê um JSON pela metade).
   - curto-prazo/dados/status.json registra o resultado da última tentativa de cada modelo.
@@ -61,12 +67,13 @@ from datetime import datetime, timedelta, timezone
 AQUI = os.path.dirname(os.path.abspath(__file__))
 UA = "SIMGE-IGAM ferramentas-meteorologia (GitHub Actions; dados publicos GFS/NOMADS, WRF e MONAN/CPTEC, ECMWF open data)"
 CICLO = "00"
-HORAS = [12, 36, 60, 84, 108]                  # acumulados desde 0 h usados nas janelas
-PRODUTOS = {"24h": (12, 36), "48h": (12, 60), "72h": (12, 84), "96h": (12, 108)}
+H0 = 12                                        # início da janela: 12Z (9h em Brasília)
+DIAS_MIN = 4                                   # dias obrigatórios; os seguintes entram se estiverem bons
 # recorte comum a todos os modelos (MG inteira com ~0,5° de folga para a interpolação nas bordas)
 CAIXA = {"oeste": -52.0, "leste": -39.0, "norte": -13.5, "sul": -23.5}
-LIMITE_JANELA_MM = {"24h": 600.0, "48h": 1000.0, "72h": 1500.0, "96h": 2000.0}
-LIMITE_ACUM_MM = 2500.0
+def limite_janela(n):                          # limite físico do acumulado de n dias
+    return [600.0, 1000.0, 1500.0, 2000.0][n - 1] if n <= 4 else 2000.0 + 250.0 * (n - 4)
+LIMITE_ACUM_MM = 5000.0
 TOL_MM = 0.3
 BRT = timezone(timedelta(hours=-3))           # Brasília (sem horário de verão desde 2019)
 
@@ -496,7 +503,7 @@ def monan_ler(run, h):
 
 
 # ---------------------------------------------------------------- modelos
-# chave do JSON: nome, fonte (texto do JSON), atraso mínimo depois das 00Z para começar a tentar, e como obter
+# chave do JSON: nome, dias (dias inteiros, 9h às 9h, que cabem no horizonte do modelo), fonte (texto do JSON), atraso mínimo depois das 00Z para começar a tentar, e como obter
 # a chuva acumulada 0-h (grade, matriz em mm, registro do arquivo, linha do inventário ou None)
 def _grib(dados, h, tmp, linha=None):
     cam = os.path.join(tmp, f"f{h:03d}.grib2")
@@ -528,58 +535,100 @@ def obter_monan(run, h, tmp):
 
 
 MODELOS = {
-    "gfs": {"nome": "GFS", "atraso": GFS_ATRASO_H, "obter": obter_gfs,
+    "gfs": {"nome": "GFS", "dias": 15, "atraso": GFS_ATRASO_H, "obter": obter_gfs,
             "fonte": "NOAA/NCEP GFS 0,25° — NOMADS (filter_gfs_0p25), APCP"},
-    "wrf": {"nome": "WRF", "atraso": WRF_ATRASO_H, "obter": obter_wrf,
+    "wrf": {"nome": "WRF", "dias": 6, "atraso": WRF_ATRASO_H, "obter": obter_wrf,
             "fonte": "CPTEC/INPE WRF 7 km (ams_07km) — dataserver, APCP por byte-range"},
-    "ecmwf": {"nome": "ECMWF", "atraso": ECMWF_ATRASO_H["0p25"], "obter": obter_ecmwf("0p25"),
+    "ecmwf": {"nome": "ECMWF", "dias": 14, "atraso": ECMWF_ATRASO_H["0p25"], "obter": obter_ecmwf("0p25"),
               "fonte": "ECMWF IFS 0,25° — dados abertos (data.ecmwf.int, CC BY 4.0), tp por byte-range"},
-    "ecmwf01": {"nome": "ECMWF 0,1°", "atraso": ECMWF_ATRASO_H["0p1"], "obter": obter_ecmwf("0p1"),
+    "ecmwf01": {"nome": "ECMWF 0,1°", "dias": 14, "atraso": ECMWF_ATRASO_H["0p1"], "obter": obter_ecmwf("0p1"),
                 "fonte": "ECMWF IFS 0,1° (~9 km) — dados abertos (data.ecmwf.int, CC BY 4.0), tp por byte-range"},
-    "monan": {"nome": "MONAN", "atraso": MONAN_ATRASO_H, "obter": obter_monan,
+    "monan": {"nome": "MONAN", "dias": 10, "atraso": MONAN_ATRASO_H, "obter": obter_monan,
               "fonte": "CPTEC/INPE MONAN 10 km (pós-processado em 0,1°) — dataserver, rainc + rainnc por byte-range"},
 }
 
 
 # ---------------------------------------------------------------- processamento comum
-def processar(modelo, data, destino):
+def conferir_passo(acum, h):
+    """O acumulado desde 0 h não pode diminuir de um horário para o seguinte."""
+    a = h - 24
+    if a not in acum:
+        return
+    pior = max(x - y for la, lb in zip(acum[a], acum[h]) for x, y in zip(la, lb))
+    if pior > TOL_MM:
+        raise ValueError(f"acumulado f{a:03d} maior que f{h:03d} em {pior:.1f} mm: dado inconsistente")
+
+
+def processar(modelo, data, destino, dias_ja=0):
+    """Baixa a rodada e grava o JSON. Devolve (dias gravados, motivo de ter parado antes do máximo ou "").
+    dias_ja: dias que o JSON desta mesma rodada já tem (só regrava se ganhar algum dia)."""
     spec = MODELOS[modelo]
     run = datetime(data.year, data.month, data.day, int(CICLO), tzinfo=timezone.utc)
-    acum, arquivos, grade, inv = {}, [], None, []
+    acum, arquivos, grade, inv, motivo = {}, [], None, [], ""
+    fim_min = H0 + 24 * DIAS_MIN
     with tempfile.TemporaryDirectory() as tmp:
-        for h in sorted(HORAS, reverse=True):        # o último horizonte primeiro: se não saiu, nem continua
+        def pegar(h):
+            nonlocal grade
             g, m, reg, linha = spec["obter"](run, h, tmp)
+            if grade is not None and g != grade:
+                raise ValueError(f"grade diferente em f{h:03d}: {g} x {grade}")
+            acum[h] = m
+            try:
+                conferir_passo(acum, h)
+                if h + 24 in acum:
+                    conferir_passo(acum, h + 24)
+            except ValueError:
+                del acum[h]
+                raise
+            grade = g
             arquivos.append(reg)
             if linha:
                 inv.append(linha if linha.startswith("f") else f"f{h:03d}: {linha}")
-            if grade is None:
-                grade = g
-            elif g != grade:
-                raise ValueError(f"grade diferente em f{h:03d}: {g} x {grade}")
-            acum[h] = m
             time.sleep(PAUSA_S)
-    # o acumulado desde 0 h não pode diminuir
-    for a, b in zip(HORAS, HORAS[1:]):
-        pior = max(x - y for la, lb in zip(acum[a], acum[b]) for x, y in zip(la, lb))
-        if pior > TOL_MM:
-            raise ValueError(f"acumulado f{a:03d} maior que f{b:03d} em {pior:.1f} mm: dado inconsistente")
+        # dias obrigatórios: o último primeiro (se não saiu, nem continua); qualquer falha interrompe a rodada
+        for h in range(fim_min, H0 - 1, -24):
+            pegar(h)
+        # dias seguintes: para no primeiro que faltar ou falhar, sem perder os anteriores
+        for n in range(DIAS_MIN + 1, spec["dias"] + 1):
+            h = H0 + 24 * n
+            try:
+                pegar(h)
+                mx = max(y - x for la, lb in zip(acum[H0], acum[h]) for x, y in zip(la, lb))
+                if mx > limite_janela(n):
+                    del acum[h]
+                    raise ValueError(f"{24 * n}h: máximo {mx:.1f} mm acima do limite físico")
+            except Indisponivel as e:
+                motivo = f"dia {n} (f{h:03d}) ainda não publicado: {e}"
+                break
+            except Exception as e:
+                motivo = f"dia {n} (f{h:03d}) recusado: {e}"
+                break
+    if motivo:
+        log(f"  {motivo}")
+    dias = max(n for n in range(DIAS_MIN, spec["dias"] + 1) if H0 + 24 * n in acum)
+    if dias <= dias_ja:
+        log(f"  sem dia novo (o arquivo já tem {dias_ja} de {spec['dias']} dias).")
+        return dias_ja, motivo
     produtos = {}
-    for k, (a, b) in PRODUTOS.items():
+    for n in range(1, dias + 1):
+        a, b, k = H0, H0 + 24 * n, f"{24 * n}h"
         mm = [[round(max(0.0, y - x), 1) for x, y in zip(la, lb)] for la, lb in zip(acum[a], acum[b])]
         mx = max(max(l) for l in mm)
-        if mx > LIMITE_JANELA_MM[k]:
+        if mx > limite_janela(n):
             raise ValueError(f"{k}: máximo {mx:.1f} mm acima do limite físico")
         de, ate = run + timedelta(hours=a), run + timedelta(hours=b)
         produtos[k] = {"de_utc": de.strftime("%Y-%m-%dT%H:%MZ"), "ate_utc": ate.strftime("%Y-%m-%dT%H:%MZ"),
                        "inicio_local": de.astimezone(BRT).strftime("%Y-%m-%dT%H:%M-03:00"),
                        "fim_local": ate.astimezone(BRT).strftime("%Y-%m-%dT%H:%M-03:00"),
                        "max_mm": round(mx, 1), "mm": mm}
-    ks = list(PRODUTOS)
+    ks = list(produtos)
     for p, q in zip(ks, ks[1:]):
         if any(x > y + TOL_MM for lx, ly in zip(produtos[p]["mm"], produtos[q]["mm"]) for x, y in zip(lx, ly)):
             raise ValueError(f"{p} maior que {q} em algum ponto: dado inconsistente")
+    usados = {H0 + 24 * n for n in range(0, dias + 1)}
+    arquivos = [r for r in arquivos if r["h"] in usados]
     saida = {
-        "versao": 2,
+        "versao": 3,
         "modelo": spec["nome"],
         "fonte": spec["fonte"],
         "ciclo": CICLO,
@@ -587,7 +636,9 @@ def processar(modelo, data, destino):
         "rodada_utc": run.strftime("%Y-%m-%dT%H:%MZ"),
         "baixado_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "unidade": "mm",
-        "janela": "09h às 09h, hora local (12Z–12Z); chuva da janela = acumulado(0–fim) − acumulado(0–12 h)",
+        "janela": "9h às 9h, hora local (12Z–12Z); chuva da janela = acumulado(0–fim) − acumulado(0–12 h)",
+        "dias": dias,
+        "dias_max": spec["dias"],
         "grade": grade,
         "produtos": produtos,
         "arquivos": sorted(arquivos, key=lambda x: x["h"]),
@@ -601,18 +652,21 @@ def processar(modelo, data, destino):
         json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmpf, final)
     log(f"  gravado {final} ({os.path.getsize(final) / 1024:.0f} KB); grade {grade['nlat']}x{grade['nlon']} "
-        f"(passo {grade['dlat']}°); máximos: " + ", ".join(f"{k} {v['max_mm']} mm" for k, v in produtos.items()))
+        f"(passo {grade['dlat']}°); {dias} de {spec['dias']} dias; máximos: " + ", ".join(f"{k} {v['max_mm']} mm" for k, v in produtos.items()))
+    return dias, motivo
 
 
 def data_atual(destino, modelo):
+    """(data da rodada, nº de dias) do JSON que já existe, ou (None, 0)."""
     try:
         with open(os.path.join(destino, f"{modelo}.json"), encoding="utf-8") as f:
             j = json.load(f)
     except (OSError, ValueError):
-        return None
-    if "96h" not in j.get("produtos", {}):      # JSON de antes do 4º dia: refaz a rodada
-        return None
-    return j.get("data_ciclo")
+        return None, 0
+    n = 0
+    while f"{24 * (n + 1)}h" in j.get("produtos", {}):
+        n += 1
+    return (j.get("data_ciclo"), n) if n >= DIAS_MIN else (None, 0)
 
 
 def gravar_status(destino, status):
@@ -653,19 +707,23 @@ def main():
                 status[modelo] = anterior[modelo]
             continue
         atraso = MODELOS[modelo]["atraso"]
-        atual = None if os.environ.get("REPROCESSAR") == "1" else data_atual(destino, modelo)
+        atual, dias_ja = (None, 0) if os.environ.get("REPROCESSAR") == "1" else data_atual(destino, modelo)
+        dias_max = MODELOS[modelo]["dias"]
         st = {"resultado": "sem rodada nova", "em": agora.strftime("%Y-%m-%dT%H:%MZ")}
         for d in (agora.date(), agora.date() - timedelta(days=1)):
-            if atual and atual >= f"{d:%Y-%m-%d}":
-                log(f"{modelo.upper()}: já temos a rodada de {atual}.")
-                st = {"resultado": "ok", "rodada": atual, "em": st["em"]}
+            mesma = bool(atual) and atual == f"{d:%Y-%m-%d}"
+            if atual and (atual > f"{d:%Y-%m-%d}" or (mesma and dias_ja >= dias_max)):
+                log(f"{modelo.upper()}: já temos a rodada de {atual} ({dias_ja} dias).")
+                st = {"resultado": "ok", "rodada": atual, "dias": dias_ja, "dias_max": dias_max, "em": st["em"]}
                 break
             if agora < datetime(d.year, d.month, d.day, int(CICLO), tzinfo=timezone.utc) + timedelta(hours=atraso):
                 continue
             log(f"{modelo.upper()}: tentando a rodada 00Z de {d:%Y-%m-%d}…")
             try:
-                processar(modelo, d, destino)
-                st = {"resultado": "ok", "rodada": f"{d:%Y-%m-%d}", "em": st["em"]}
+                dias, motivo = processar(modelo, d, destino, dias_ja if mesma else 0)
+                st = {"resultado": "ok", "rodada": f"{d:%Y-%m-%d}", "dias": dias, "dias_max": dias_max, "em": st["em"]}
+                if motivo:
+                    st["detalhe"] = motivo[:300]
                 break
             except Indisponivel as e:
                 log(f"  ainda não disponível ({e}).")

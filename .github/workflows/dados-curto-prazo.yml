@@ -1,9 +1,10 @@
-name: Dados do Curto Prazo (GFS, WRF, ECMWF, MONAN; 24/48/72/96 h)
+name: Dados do Curto Prazo (GFS, WRF, ECMWF, MONAN; até o máximo de dias de cada modelo)
 
 # Baixa a chuva prevista do GFS (NOAA/NCEP, NOMADS), do WRF 7 km e do MONAN 10 km (CPTEC/INPE)
 # e do ECMWF IFS 0,25° e 0,1° (dados abertos, data.ecmwf.int) só para a região de MG, na janela
-# 09h–09h hora local (12Z–12Z), e grava um JSON com a mesma estrutura para cada modelo em
+# 9h–9h hora local (12Z–12Z), e grava um JSON com a mesma estrutura para cada modelo em
 # curto-prazo/dados/<gfs|wrf|ecmwf|ecmwf01|monan>.json.
+# Dias inteiros por modelo: GFS 15, ECMWF 14, MONAN 10, WRF 6 (os 4 primeiros são obrigatórios).
 # Ferramenta nova e separada: não mexe nos dados de Reservatórios/Tendência.
 # Só faz commit quando muda alguma coisa. Nada de senha ou chave.
 
@@ -36,7 +37,7 @@ concurrency:
 jobs:
   baixar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       # ação oficial do GitHub, fixada pelo commit (v4.2.2) para não mudar sem aviso
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
