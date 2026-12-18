@@ -1,37 +1,38 @@
 {
  "gfs": {
   "resultado": "ok",
-  "rodada": "2026-12-17",
+  "rodada": "2026-12-18",
   "dias": 15,
   "dias_max": 15,
-  "em": "2026-12-17T16:44Z"
+  "em": "2026-12-18T08:31Z"
  },
  "wrf": {
   "resultado": "ok",
-  "rodada": "2026-12-17",
+  "rodada": "2026-12-18",
   "dias": 6,
   "dias_max": 6,
-  "em": "2026-12-17T16:44Z"
+  "em": "2026-12-18T08:31Z"
  },
  "ecmwf": {
   "resultado": "ok",
-  "rodada": "2026-12-17",
-  "dias": 14,
+  "rodada": "2026-12-18",
+  "dias": 11,
   "dias_max": 14,
-  "em": "2026-12-17T16:44Z"
+  "em": "2026-12-18T08:31Z",
+  "detalhe": "dia 12 (f300) recusado: ECMWF 0p25 f300 GRIB: falha depois de 3 tentativas: Remote end closed connection without response"
  },
  "ecmwf01": {
   "resultado": "ok",
   "rodada": "2026-12-17",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-17T16:44Z"
+  "em": "2026-12-18T08:31Z"
  },
  "monan": {
   "resultado": "ok",
   "rodada": "2026-12-17",
   "dias": 10,
   "dias_max": 10,
-  "em": "2026-12-17T16:44Z"
+  "em": "2026-12-18T08:31Z"
  }
 }
