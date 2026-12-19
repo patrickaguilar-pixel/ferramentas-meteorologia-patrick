@@ -10,9 +10,8 @@
   "rodada": "2026-12-19"
  },
  "ecmwf01": {
-  "detalhe": "ECMWF 0p1 f168 GRIB: falha depois de 3 tentativas: Remote end closed connection without response",
-  "em": "2026-12-19T12:03Z",
-  "resultado": "erro",
+  "em": "2026-12-19T17:03Z",
+  "resultado": "ok",
   "rodada": "2026-12-19"
  },
  "monan": {
