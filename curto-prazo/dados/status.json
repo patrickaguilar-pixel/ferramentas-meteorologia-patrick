@@ -1,37 +1,36 @@
 {
  "gfs": {
   "resultado": "ok",
-  "rodada": "2026-12-18",
+  "rodada": "2026-12-19",
   "dias": 15,
   "dias_max": 15,
-  "em": "2026-12-18T16:23Z"
+  "em": "2026-12-19T08:10Z"
  },
  "wrf": {
   "resultado": "ok",
-  "rodada": "2026-12-18",
+  "rodada": "2026-12-19",
   "dias": 6,
   "dias_max": 6,
-  "em": "2026-12-18T16:23Z"
+  "em": "2026-12-19T08:10Z"
  },
  "ecmwf": {
-  "resultado": "ok",
-  "rodada": "2026-12-18",
-  "dias": 14,
-  "dias_max": 14,
-  "em": "2026-12-18T16:23Z"
+  "resultado": "erro",
+  "rodada": "2026-12-19",
+  "detalhe": "ECMWF ifs 0p25 f060 .index: falha depois de 3 tentativas: Remote end closed connection without response",
+  "em": "2026-12-19T08:10Z"
  },
  "ecmwf01": {
   "resultado": "ok",
   "rodada": "2026-12-18",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-18T16:23Z"
+  "em": "2026-12-19T08:10Z"
  },
  "monan": {
   "resultado": "ok",
   "rodada": "2026-12-18",
   "dias": 10,
   "dias_max": 10,
-  "em": "2026-12-18T16:23Z"
+  "em": "2026-12-19T08:10Z"
  }
 }
