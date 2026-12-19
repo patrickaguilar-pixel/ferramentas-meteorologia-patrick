@@ -76,8 +76,9 @@
       "atualizado_no_cpc": "2026-12-18T12:46:42+00:00",
       "baixado_em": "2026-12-18T18:53:26+00:00",
       "bytes": 25186,
-      "sha256": "bcc2e35cf35b17a0285dd8edac98dcf47954e9927442121c5db205b02c0364a6"
+      "sha256": "bcc2e35cf35b17a0285dd8edac98dcf47954e9927442121c5db205b02c0364a6",
+      "erro": "imagem não encontrada na página"
     }
   },
-  "atualizado_em": "2026-12-18T18:53:26+00:00"
+  "atualizado_em": "2026-12-19T05:09:59+00:00"
 }
