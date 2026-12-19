@@ -7,10 +7,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs.t00z.totp.week1.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs_precip_week1_samerica.html",
       "texto_alternativo": "GFS Week1 Total Precp",
-      "atualizado_no_cpc": "2026-12-18T06:01:27+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 70580,
-      "sha256": "d542a8ee6f55a344fbfcb08729a78046036a11c30368f69cddb8b3ae72a98242"
+      "atualizado_no_cpc": "2026-12-19T05:59:03+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 70081,
+      "sha256": "5bf4c41a82e0701bdfb065560067fde36ce6f241a51a6bc5797ab4b664e56714"
     },
     "week2": {
       "descricao": "GFS Week 2",
@@ -18,10 +18,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs.t00z.totp.week2.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs_precip_week2_samerica.html",
       "texto_alternativo": "GFS Week2 Total Precp",
-      "atualizado_no_cpc": "2026-12-18T06:42:38+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 69164,
-      "sha256": "03112b235cd1602ad43088a17e5e20e40ab0ea3c0bb0d07fcb8bd9576a9b9023"
+      "atualizado_no_cpc": "2026-12-19T06:40:41+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 70957,
+      "sha256": "d81f284c2f334cdd9c890fd1f356261ebeb0022f00578aeaa05b1b500d204fc1"
     },
     "24h": {
       "descricao": "GFS 24 h",
@@ -29,10 +29,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs.t00z.24h_totp.d1.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs_precip_24h_samerica.html",
       "texto_alternativo": "GFS 24h Total Precipitation",
-      "atualizado_no_cpc": "2026-12-18T05:43:16+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 50104,
-      "sha256": "fb1fb816c31ccd3eb453962b006233afe5c5189668eca85c1b9447ed54b36dd7"
+      "atualizado_no_cpc": "2026-12-19T05:49:03+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 49287,
+      "sha256": "49c65f6c6627aa152dc0eb32e916ec710ae356f0c9649fbf5ce9c71b1a4f3386"
     },
     "day3": {
       "descricao": "GFS 3 dias",
@@ -40,10 +40,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs.t00z.totp.day3.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs_precip_day3_samerica.html",
       "texto_alternativo": "GFS 3-day Total Precp",
-      "atualizado_no_cpc": "2026-12-18T05:53:05+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 66558,
-      "sha256": "bdc8a17f6210d4f494bb57dff956cb044c0abc744206cdcf55aefdb6ac9a03fd"
+      "atualizado_no_cpc": "2026-12-19T05:57:08+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 67356,
+      "sha256": "a7eb1e3b99b1f028a71084d21fd942b0dadf5e63b01ed951049115f702600d19"
     },
     "day5": {
       "descricao": "GFS 5 dias",
@@ -51,10 +51,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs.t00z.totp.day5.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gfs_precip_day5_samerica.html",
       "texto_alternativo": "GFS 5-day Total Precp",
-      "atualizado_no_cpc": "2026-12-18T06:28:47+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 69576,
-      "sha256": "e387961a7255e907d6ec48bd0f2cf96fa4e5aeb1e39c3e8df2e86341101dcb78"
+      "atualizado_no_cpc": "2026-12-19T06:40:33+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 68586,
+      "sha256": "40e621e124d4ff7f562c5a3d112f8fc39abebd35d5fd2fcc3bf1b56bb251acfe"
     },
     "prob100_week1": {
       "descricao": "GEFS prob. >100 mm Week 1",
@@ -62,10 +62,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gefs.t00z.wk1_precip_tot_gt_100mm.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gefs_wk1_precip100mm_prob_samerica.html",
       "texto_alternativo": "GEFS Prec Prob: wk1 prec >",
-      "atualizado_no_cpc": "2026-12-18T06:42:24+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 22095,
-      "sha256": "c1c5ba2ea9f9ac5b6aaf1f331a2b123892493c5a3b821f82088b80da00882cd0"
+      "atualizado_no_cpc": "2026-12-19T06:42:03+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 21137,
+      "sha256": "4b7ff55941d122e906c8c7da21ce5a5c3116316216baac06e5d7ef6f92673fc7"
     },
     "prob100_week2": {
       "descricao": "GEFS prob. >100 mm Week 2",
@@ -73,11 +73,11 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gefs.t00z.wk2_precip_tot_gt_100mm.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/00/gefs_wk2_precip100mm_prob_samerica.html",
       "texto_alternativo": "GEFS Prec Prob: wk2 prec >",
-      "atualizado_no_cpc": "2026-12-18T06:47:21+00:00",
-      "baixado_em": "2026-12-18T12:43:21+00:00",
-      "bytes": 23359,
-      "sha256": "f01a9509494982a4cb094da3ef5417256c7dc6a7e06e42d42f0447b22988c57b"
+      "atualizado_no_cpc": "2026-12-19T06:46:54+00:00",
+      "baixado_em": "2026-12-19T12:03:14+00:00",
+      "bytes": 24131,
+      "sha256": "1243a0841a6e1e14dbc1baf00b03358f59ed3c2d165970fc103a6a1384422ceb"
     }
   },
-  "atualizado_em": "2026-12-18T12:43:21+00:00"
+  "atualizado_em": "2026-12-19T12:03:14+00:00"
 }
