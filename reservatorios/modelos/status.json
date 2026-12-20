@@ -1,24 +1,23 @@
 {
  "aifs": {
-  "detalhe": "ECMWF 0p25 f168 GRIB: falha depois de 3 tentativas: Remote end closed connection without response",
-  "em": "2026-12-20T08:09Z",
-  "resultado": "erro",
+  "em": "2026-12-20T14:33Z",
+  "resultado": "ok",
   "rodada": "2026-12-20"
  },
  "ecmwf": {
-  "em": "2026-12-19T12:03Z",
+  "em": "2026-12-20T14:33Z",
   "resultado": "ok",
-  "rodada": "2026-12-19"
+  "rodada": "2026-12-20"
  },
  "ecmwf01": {
-  "em": "2026-12-19T17:03Z",
+  "em": "2026-12-20T14:33Z",
   "resultado": "ok",
-  "rodada": "2026-12-19"
+  "rodada": "2026-12-20"
  },
  "monan": {
-  "em": "2026-12-19T12:03Z",
+  "em": "2026-12-20T14:33Z",
   "resultado": "ok",
-  "rodada": "2026-12-19"
+  "rodada": "2026-12-20"
  },
  "wrf": {
   "em": "2026-12-20T08:09Z",
