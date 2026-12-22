@@ -1,0 +1,51 @@
+name: Dados do Boletim Mensal (ENOS, IRI e C3S)
+
+# Baixa as fontes públicas do boletim meteorológico mensal e grava em mapas-climaticos/enos/:
+#   Niño 3.4 e IOS (CPC/NOAA), probabilidades por intensidade (CPC/NOAA), pluma do IRI
+#   e os mapas de tendência C3S multi-system de 1 mês (T2m e precipitação, América do Sul).
+# Faz a conferência automática (contra a planilha de referência e contra o download anterior)
+# e grava o resultado em enos.json. Só faz commit quando alguma coisa mudou. Nada de senha ou chave.
+
+on:
+  schedule:
+    - cron: "53 10 * * *"   # uma vez por dia (UTC); as fontes mudam uma vez por mês, em dias diferentes
+  workflow_dispatch:          # botão "Run workflow" na aba Actions
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dados-enos.yml"
+      - "scripts/baixar_enos.py"
+      - "mapas-climaticos/enos/referencia_planilha.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dados-enos-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar ENOS, IRI e C3S
+        run: python3 -I scripts/baixar_enos.py mapas-climaticos/enos
+
+      - name: Gravar se mudou
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mapas-climaticos/enos
+          if git diff --cached --quiet; then
+            echo "Nada novo."
+            exit 0
+          fi
+          git commit -m "Boletim mensal: ENOS/IRI/C3S atualizados ($(date -u +'%Y-%m-%d %H:%M') UTC)"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 10
+          done
+          exit 1

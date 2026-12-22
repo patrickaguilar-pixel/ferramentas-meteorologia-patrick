@@ -1,0 +1,22 @@
+{
+ "c3s": {
+  "ok": true,
+  "resumo": "rodada 2026-12"
+ },
+ "ios": {
+  "ok": true,
+  "resumo": "911 meses, até 2026-11; bloco 2 de 2 (.9 / (STAND TAHITI - STAND DARWIN) SEA LEVEL PRESS / STANDARDIZED DATA)"
+ },
+ "iri": {
+  "ok": true,
+  "resumo": "emissão 2026-12"
+ },
+ "nino34": {
+  "ok": true,
+  "resumo": "539 meses do sstoi.indices, até 2026-11; antes de 1982-01: planilha da equipe (372 meses)"
+ },
+ "prob": {
+  "ok": true,
+  "resumo": "emissão 2026-12, 9 trimestres"
+ }
+}

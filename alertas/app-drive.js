@@ -1,4 +1,12 @@
-/* Alertas e passagem de plantão — código da página (v4.6, 16/11/2026).
+/* Alertas e passagem de plantão — código da página (v4.7, 16/12/2026).
+   v4.7: só cores (no Alertas.html do Apps Script; este arquivo não pinta, só põe as classes). Esquema novo:
+         vigente (alerted) #d9534f a 82%, contorno #6e1717; perto de vencer (expiring, ≤ 30 min) #d9534f a 40%,
+         contorno #b8433f; vencido (expired) #a0a8ae a 50%, contorno #5c656c. Cartões e legenda usam o tom sólido
+         equivalente sobre o branco (#d9534f, #f0bab9, #d0d4d6); cartão vencido com fundo #f3f4f5.
+         Regras de classeDoAlerta e RANK sem mudança. Mapa do relatório (PNG/PDF) continua #ffc107.
+         VÍNCULO: cores iguais ao painel dashboard-igam/alertas_vigentes.html (objeto ESQUEMA); se mudar aqui, mudar lá.
+         Plantões anteriores (herdado): a opacidade .5 do estiloHerdado() é sobreposta pela regra da situação no
+         Alertas.html; eles se distinguem pelo contorno tracejado (comportamento mantido de propósito).
    v4.6: na janela "Alertas para o site", caixas de seleção em cada alerta + "Selecionar todos" e o botão
          "Copiar selecionados" (continuam o "Copiar" individual e o "Copiar todos").
    v4.5: botão "📋 Alertas para o site" (janela com os alertas emitidos no dia, prontos para o site, com "Copiar todos";

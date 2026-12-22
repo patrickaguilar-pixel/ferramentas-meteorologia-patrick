@@ -389,7 +389,19 @@
       { id: 'mcPngR_tmax', nome: 'Temperatura Máxima Absoluta (método recomendado: regressão-krigagem, em avaliação)', tipo: 'PNG', vista: '#mcVistaRec', precisa: 'Abra o produto com o Método recomendado e espere o cálculo; a conferência precisa estar concluída' },
       { id: 'mcPngR_tmin', nome: 'Temperatura Mínima Absoluta (método recomendado: regressão-krigagem, em avaliação)', tipo: 'PNG', vista: '#mcVistaRec', precisa: 'Abra o produto com o Método recomendado e espere o cálculo; a conferência precisa estar concluída' },
       { id: 'mcMesoCsv', nome: 'Tabela das mesorregiões (produto da tela)', tipo: 'CSV', vista: '#abaMapas', precisa: 'Conclua a conferência do produto da tela' },
-      { id: 'mcRegistro', nome: 'Registro da conferência', tipo: 'CSV', desc: 'Estações, decisões, motivos e SHA-256 dos arquivos', precisa: 'Conclua a conferência das estações e preencha “Conferido por”' }
+      { id: 'mcRegistro', nome: 'Registro da conferência', tipo: 'CSV', desc: 'Estações, decisões, motivos e SHA-256 dos arquivos', precisa: 'Conclua a conferência das estações e preencha “Conferido por”' },
+      // 16/12/2026: aba 3 "Dados climáticos" (boletim mensal — mapas-climaticos/clima.js)
+      { id: 'clPng4', nome: 'Figura 4 · Niño 3.4 e IOS', tipo: 'PNG', desc: 'Boletim mensal', vista: '#abaClima', precisa: 'Espere os dados do boletim carregarem' },
+      { id: 'clPng5', nome: 'Figura 5 · Eventos fortes de El Niño', tipo: 'PNG', desc: 'Boletim mensal', vista: '#abaClima', precisa: 'Espere os dados do boletim carregarem' },
+      { id: 'clPng6', nome: 'Figura 6 · Probabilidades do ENOS (CPC)', tipo: 'PNG', desc: 'Boletim mensal', vista: '#abaClima', precisa: 'Espere os dados do boletim carregarem' },
+      { id: 'clPng7', nome: 'Figura 7 · Pluma do IRI', tipo: 'PNG', desc: 'Imagem original do IRI', vista: '#abaClima', precisa: 'A pluma do IRI ainda não foi baixada' },
+      { id: 'clZipC3s', nome: 'Figuras 8 e 9 · Tendência C3S (6 imagens)', tipo: 'PNG', desc: 'T2m e precipitação, 3 meses', vista: '#abaClima', precisa: 'Os mapas do C3S ainda não foram baixados' },
+      { id: 'clCsv', nome: 'Tabela-resumo do ENOS', tipo: 'CSV', vista: '#abaClima', precisa: 'Espere os dados do boletim carregarem' },
+      { id: 'rkPng_raj', nome: 'Gráfico 1 · 20 maiores rajadas', tipo: 'PNG', desc: 'Barras e mapa de MG', vista: '#abaClima', precisa: 'Busque os dados do INMET do mês' },
+      { id: 'rkCsv_raj', nome: 'Tabela das 20 maiores rajadas', tipo: 'CSV', vista: '#abaClima', precisa: 'Busque os dados do INMET do mês' },
+      { id: 'rkPng_ur', nome: 'Gráfico 2 · 20 menores umidades', tipo: 'PNG', desc: 'Barras e mapa de MG', vista: '#abaClima', precisa: 'Busque os dados do INMET do mês' },
+      { id: 'rkCsv_ur', nome: 'Tabela das 20 menores umidades', tipo: 'CSV', vista: '#abaClima', precisa: 'Busque os dados do INMET do mês' },
+      { id: 'bolPdf', nome: 'Boletim Meteorológico Mensal', tipo: 'PDF', desc: '13 páginas, igual à prévia', vista: '#abaBol', precisa: 'Escolha o mês e puxe os dados' }
     ],
     'reservatorios': [
       { id: 'resPng', nome: 'Reservatórios', tipo: 'PNG', desc: 'Mapa Week 1', onde: 'Reservatórios · Week 1', aba: '.tab[data-tab=reserv]', precisa: 'Clique em “Gerar mapa” na aba Reservatórios' },
@@ -449,7 +461,8 @@
   /* ---------------- prévia do mapa (da aba aberta) ---------------- */
   // seletores dos mapas/páginas que a ferramenta mostra na tela; aparece a que estiver visível.
   // Monitor Climático (23/11/2026): as etapas 1 e 2 são as dos Mapas Climáticos; a aba 3 tem o produto aberto (PNG, GeoTIFF, ASCII)
-  MATERIAIS['monitor-climatico'] = MATERIAIS['mapas-climaticos'].concat([
+  // 22/12/2026: o Monitor (só no teste) não tem as abas 3 e 4 do boletim mensal da equipe (#abaClima, #abaBol)
+  MATERIAIS['monitor-climatico'] = MATERIAIS['mapas-climaticos'].filter(function (m) { return m.vista !== '#abaClima' && m.vista !== '#abaBol'; }).concat([
     { id: 'monPng', nome: 'Monitoramento: produto aberto (em avaliação)', tipo: 'PNG', desc: 'Categoria, SPI, MERGE, estações + satélite, incerteza ou dias ≥ 30 °C', vista: '#abaMonitor', onde: '3 · Monitoramento', aba: '#abaMonitorBtn', precisa: 'Abra a aba 3; a conferência precisa estar concluída (produtos do MERGE não dependem dela)' },
     { id: 'monTif', nome: 'Monitoramento: grade do produto', tipo: 'GeoTIFF', vista: '#abaMonitor', onde: '3 · Monitoramento', aba: '#abaMonitorBtn', precisa: 'Abra a aba 3 e espere o mapa' },
     { id: 'monValCsv', nome: 'Histórico da validação mês a mês', tipo: 'CSV', vista: '#abaMonitor', onde: '3 · Monitoramento', aba: '#abaMonitorBtn', precisa: 'Registre ao menos um mês' }
