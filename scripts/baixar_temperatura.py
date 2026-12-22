@@ -11,6 +11,10 @@ GFS 0,25° (NOAA/NCEP, bucket público noaa-gfs-bdp-pds na AWS), rodadas 00, 06,
     TMAX cujo intervalo cabe inteiro no dia; a cobertura em horas desses intervalos fica registrada;
   - recorte lat -24 a -13, lon -52 a -38 (45 x 57), o mesmo do kit;
   - a rodada só é usada quando o f384 já está publicado (rodada completa).
+ECMWF IFS 0,25° (rodadas 00, 06, 12 e 18Z) e 0,1° (00 e 12Z), dados abertos (data.ecmwf.int, CC BY 4.0):
+  - 2t de 3 em 3 h até 144 h e de 6 em 6 h até 360 h (06 e 18Z só até 144 h), com os máximos mx2t3/mx2t6;
+  - mesma regra do GFS (amostras e máximos com intervalo inteiro no dia); depois de 144 h os máximos de 6 h
+    cobrem 18 h do dia; recorte igual ao do GFS (0,25°: 45 x 57; 0,1°: 111 x 141).
 WRF 7 km (CPTEC/INPE, ams_07km), só a rodada 00Z (a única publicada):
   - o arquivo é horário e não traz TMAX: Tmax do dia = máximo das 24 amostras horárias de T2 (TMP a 2 m)
     das 03Z às 02Z, sem lacunas (como o tmax_por_amostras do kit); dia com alguma hora faltando não entra;
@@ -47,14 +51,14 @@ from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
-UA = "SIMGE-IGAM ferramentas-meteorologia (GitHub Actions; dados publicos GFS/NOAA e WRF/CPTEC)"
+UA = "SIMGE-IGAM ferramentas-meteorologia (GitHub Actions; dados publicos GFS/NOAA, ECMWF open data e WRF/CPTEC)"
 GFS_BASE = "https://noaa-gfs-bdp-pds.s3.amazonaws.com"
 WRF_BASE = "https://dataserver.cptec.inpe.br/dataserver_modelos/wrf/ams_07km/brutos"
 GFS_HMAX = 384
 GFS_ATRASO_H = 3.5          # antes disso nem tenta (a rodada sai aos poucos)
 WRF_ATRASO_H = 7.0          # o WRF sai aos poucos; só usa a rodada depois disso
-MANTER = {"gfs": 4, "wrf": 3}          # rodadas guardadas de cada modelo
-NOVAS_POR_EXECUCAO = {"gfs": 4, "wrf": 1}   # GFS leva ~30 s por rodada; WRF ~8 min
+MANTER = {"gfs": 4, "wrf": 3, "ecmwf": 4, "ecmwf01": 2}          # rodadas guardadas de cada modelo
+NOVAS_POR_EXECUCAO = {"gfs": 4, "wrf": 1, "ecmwf": 4, "ecmwf01": 2}   # GFS leva ~30 s por rodada; WRF ~8 min
 PRAZO_S = 35 * 60           # não começa rodada nova depois disso (o workflow tem 50 min)
 T_MIN, T_MAX = -60.0, 65.0
 CAIXA_WRF = {"oeste": -52.0, "leste": -39.0, "norte": -13.5, "sul": -23.5}   # igual à Umidade Mínima
@@ -141,9 +145,10 @@ def ler_mensagens(caminho, run, f, caixa, grade_ref):
                     raise ValueError(f"f{f:03d}: grade '{g('gridType')}' não suportada")
                 if g("units") != "K":
                     raise ValueError(f"f{f:03d}: unidade '{g('units')}' (esperado K)")
-                if par == (0, 0, 0):
+                estat = g("typeOfStatisticalProcessing") if ec.codes_is_defined(h, "typeOfStatisticalProcessing") else None
+                if par == (0, 0, 0) and estat is None:
                     chave = "TMP"
-                elif par == (0, 0, 4) and g("typeOfStatisticalProcessing") == 2:
+                elif par in ((0, 0, 4), (0, 0, 0)) and estat == 2:      # TMAX do GFS (0/0/4) ou mx2t3/mx2t6 do ECMWF (0/0/0, máximo)
                     chave = "TMAX"
                 else:
                     raise ValueError(f"f{f:03d}: parâmetro inesperado {par}")
@@ -242,6 +247,29 @@ def gfs_passo(run, f, grade, pasta):
     return f, q
 
 
+def compor(dias, dados):
+    """Tmax de cada dia local [h0, h0+24): máximo das amostras instantâneas (2 m) com h0 <= passo < h0+24 e dos
+    máximos (TMAX/mx2t) cujo intervalo cabe inteiro no dia. Igual ao gfs_tmax.py do kit quando os passos são de 3 h."""
+    tmax, cob = [], []
+    for d, h0 in dias:
+        h1, arr, intervalos, amostras = h0 + 24, [], [], 0
+        for f in sorted(dados):
+            if f < h0 or f > h1:
+                continue
+            q = dados[f]
+            if f < h1:
+                arr.append(q["TMP"])
+                amostras += 1
+            if "TMAX" in q and h0 <= q["TMAX"][0] < f:
+                arr.append(q["TMAX"][1])
+                intervalos.append((q["TMAX"][0], f))
+        if amostras < 4:
+            raise ValueError(f"{d}: só {amostras} amostras no dia")
+        tmax.append(np.max(arr, axis=0))
+        cob.append(len({h for i, j in intervalos for h in range(i, j)}))
+    return tmax, cob
+
+
 def gfs_processar(run, grade):
     dias = dias_completos(run, GFS_HMAX, 3, 24)   # o TMAX que termina às 03Z do dia seguinte entra
     if not dias:
@@ -250,19 +278,66 @@ def gfs_processar(run, grade):
     log(f"GFS {run:%Y-%m-%d %H}Z: {len(dias)} dias ({dias[0][0]} a {dias[-1][0]}), {len(fs)} passos…")
     with tempfile.TemporaryDirectory() as pasta, ThreadPoolExecutor(max_workers=6) as ex:
         dados = dict(ex.map(lambda f: gfs_passo(run, f, grade, pasta), fs))
-    tmax, cob = [], []
-    for d, h0 in dias:   # igual ao gfs_tmax.py do kit
-        h1, arr, intervalos = h0 + 24, [], []
-        for f in range(h0, h1 + 1, 3):
-            q = dados[f]
-            if f < h1:
-                arr.append(q["TMP"])
-            if "TMAX" in q and h0 <= q["TMAX"][0] < f:
-                arr.append(q["TMAX"][1])
-                intervalos.append((q["TMAX"][0], f))
-        tmax.append(np.max(arr, axis=0))
-        cob.append(len({h for i, j in intervalos for h in range(i, j)}))
+    tmax, cob = compor(dias, dados)
     return [d.isoformat() for d, _ in dias], tmax, {"cobertura_tmax_h": cob}
+
+
+# ---------------------------------------------------------------- ECMWF IFS (dados abertos, CC BY 4.0)
+ECMWF_BASE = "https://data.ecmwf.int/forecasts"
+ECMWF_ATRASO_H = {"0p25": 7.0, "0p1": 9.0}     # como no Curto Prazo
+
+
+def ecmwf_passos(run):
+    """00 e 12Z: de 3 em 3 h até 144 h e de 6 em 6 h até 360 h; 06 e 18Z: de 3 em 3 h até 144 h."""
+    p = list(range(0, 145, 3))
+    return p + list(range(150, 361, 6)) if run.hour in (0, 12) else p
+
+
+def ecmwf_url(run, h, res):
+    suf = "-oper-fc" if res == "0p25" else "-oper-fc-sfc"
+    return f"{ECMWF_BASE}/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{h}h{suf}"
+
+
+def ecmwf_passo(run, h, res, grade, pasta):
+    u = ecmwf_url(run, h, res)
+    _, idx = pegar(u + ".index", limite=4 * 1024 * 1024)
+    regs = [json.loads(l) for l in idx.decode("utf-8").splitlines() if l.strip()]
+    ok = lambda r, p: (r.get("param") == p and r.get("levtype") == "sfc" and str(r.get("step")) == str(h) and r.get("type") == "fc"
+                       and r.get("stream") == "oper" and r.get("date") == f"{run:%Y%m%d}" and r.get("time") == f"{run:%H}00")
+    partes = []
+    for p in ("2t", "mx2t3", "mx2t6"):
+        c = [r for r in regs if ok(r, p)]
+        if len(c) > 1:
+            raise ValueError(f"ECMWF f{h:03d}: '{p}' repetido no índice")
+        if c:
+            o, n = int(c[0]["_offset"]), int(c[0]["_length"])
+            partes.append(trecho(u + ".grib2", o, o + n - 1))
+    if not partes:
+        raise ValueError(f"ECMWF f{h:03d}: índice sem 2t")
+    cam = os.path.join(pasta, f"e{h:03d}.grib2")
+    with open(cam, "wb") as fh:
+        fh.write(b"".join(partes))
+    q = ler_mensagens(cam, run, h, CAIXA_GFS, grade)
+    os.unlink(cam)
+    if "TMP" not in q or (h > 0 and "TMAX" not in q):
+        raise ValueError(f"ECMWF f{h:03d}: faltou 2t ou mx2t")
+    return h, q
+
+
+def ecmwf_processar_res(res):
+    def processar(run, grade):
+        passos = ecmwf_passos(run)
+        hmax = passos[-1]
+        dias = [(d, h0) for d, h0 in dias_completos(run, hmax, 3, 24)]
+        if not dias:
+            raise ValueError("nenhum dia local completo no horizonte")
+        fs = sorted({f for _, h0 in dias for f in passos if h0 <= f <= h0 + 24})
+        log(f"ECMWF {res} {run:%Y-%m-%d %H}Z: {len(dias)} dias ({dias[0][0]} a {dias[-1][0]}), {len(fs)} passos…")
+        with tempfile.TemporaryDirectory() as pasta, ThreadPoolExecutor(max_workers=4) as ex:
+            dados = dict(ex.map(lambda f: ecmwf_passo(run, f, res, grade, pasta), fs))
+        tmax, cob = compor(dias, dados)
+        return [d.isoformat() for d, _ in dias], tmax, {"cobertura_tmax_h": cob}
+    return processar
 
 
 # ---------------------------------------------------------------- WRF
@@ -324,12 +399,20 @@ FONTES = {
     "wrf": {"nome": "WRF", "fonte": "CPTEC/INPE WRF 7 km (ams_07km), dataserver",
             "metodo": "Tmax do dia local (03Z às 02Z) = máximo das 24 amostras horárias de T2 (TMP 2 m), sem lacunas (kit SIMGE)",
             "ciclos": (0,), "processar": wrf_processar},
+    "ecmwf": {"nome": "ECMWF", "fonte": "ECMWF IFS 0,25° — dados abertos (data.ecmwf.int, CC BY 4.0)",
+              "metodo": "Tmax do dia local (03Z às 03Z) = máximo das amostras 2t (3 h até 144 h, 6 h depois) e dos mx2t3/mx2t6 com intervalo inteiro no dia (método do kit SIMGE)",
+              "ciclos": (0, 6, 12, 18), "processar": ecmwf_processar_res("0p25"), "res": "0p25"},
+    "ecmwf01": {"nome": "ECMWF 0,1°", "fonte": "ECMWF IFS 0,1° (~9 km) — dados abertos (data.ecmwf.int, CC BY 4.0)",
+                "metodo": "Tmax do dia local (03Z às 03Z) = máximo das amostras 2t (3 h até 144 h, 6 h depois) e dos mx2t3/mx2t6 com intervalo inteiro no dia (método do kit SIMGE)",
+                "ciclos": (0, 12), "processar": ecmwf_processar_res("0p1"), "res": "0p1"},
 }
 
 
 def rodada_publicada(modelo, run):
     if modelo == "gfs":
         return existe(gfs_url(run, GFS_HMAX) + ".idx")
+    if modelo.startswith("ecmwf"):
+        return existe(ecmwf_url(run, ecmwf_passos(run)[-1], FONTES[modelo]["res"]) + ".index")
     return True   # o WRF é conferido arquivo a arquivo
 
 
@@ -361,7 +444,7 @@ def processar_modelo(modelo, destino, indice, agora, reprocessar):
         t = agora - timedelta(hours=k)
         for c in F["ciclos"]:
             run = datetime(t.year, t.month, t.day, c, tzinfo=timezone.utc)
-            atraso = GFS_ATRASO_H if modelo == "gfs" else WRF_ATRASO_H
+            atraso = {"gfs": GFS_ATRASO_H, "wrf": WRF_ATRASO_H}.get(modelo) or ECMWF_ATRASO_H[F.get("res", "0p25")]
             if run + timedelta(hours=atraso) <= agora and run not in cands:
                 cands.append(run)
     cands = sorted(cands, reverse=True)[:MANTER[modelo]]
@@ -424,7 +507,7 @@ def main():
     antigo = ler_json(cam) or {}
     novo = {"versao": VERSAO, "status": {}}
     erro = False
-    for modelo in ("gfs", "wrf"):
+    for modelo in ("gfs", "ecmwf", "ecmwf01", "wrf"):
         try:
             lista, st = processar_modelo(modelo, destino, antigo, agora, os.environ.get("REPROCESSAR") == "1")
         except Exception as e:

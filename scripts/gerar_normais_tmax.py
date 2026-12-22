@@ -8,7 +8,8 @@ de cada modelo, com o MESMO método do kit da equipe (produto_temperatura.py, 22
     piso de 0,01 km; direto nos pontos da grade do modelo (sem interpolar o modelo).
 Grades (linhas do norte para o sul):
   - GFS 0,25°: lat -13 a -24, lon -52 a -38 (45 x 57), o mesmo recorte do kit;
-  - WRF 7 km: o mesmo recorte da Umidade Mínima (lat0 -13,521, lon0 -51,964, 0,07°, 143 x 186).
+  - WRF 7 km: o mesmo recorte da Umidade Mínima (lat0 -13,521, lon0 -51,964, 0,07°, 143 x 186);
+  - ECMWF 0,25° (igual ao GFS) e ECMWF 0,1° (lat -13 a -24, lon -52 a -38, 111 x 141).
 Valores em float32 little-endian em base64 (linha a linha, do norte para o sul): o desvio e os limiares dão
 o mesmo resultado do kit (com centésimos, pontos a menos de 0,005 °C do limiar mudavam de lado).
 
@@ -26,6 +27,8 @@ MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'A
 GRADES = {
     "gfs": {"lat0": -13.0, "lon0": -52.0, "dlat": 0.25, "dlon": 0.25, "nlat": 45, "nlon": 57},
     "wrf": {"lat0": -13.521, "lon0": -51.964, "dlat": 0.07, "dlon": 0.07, "nlat": 143, "nlon": 186},
+    "ecmwf": {"lat0": -13.0, "lon0": -52.0, "dlat": 0.25, "dlon": 0.25, "nlat": 45, "nlon": 57},
+    "ecmwf01": {"lat0": -13.0, "lon0": -52.0, "dlat": 0.1, "dlon": 0.1, "nlat": 111, "nlon": 141},
 }
 
 
@@ -78,7 +81,7 @@ def main():
         LON, LAT = np.meshgrid(lon, lat)
         for m in range(1, 13):
             n, _ = normal_idw(s, LAT, LON, m)
-            out = dict(comum, modelo=nome.upper(), mes=m, grade=g, normal=b64(n))
+            out = dict(comum, modelo=nome, mes=m, grade=g, normal=b64(n))
             saida = f"{pasta}/normais_tmax_{nome}_{m:02d}.json"
             with open(saida, "w", encoding="utf-8") as f:
                 json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
