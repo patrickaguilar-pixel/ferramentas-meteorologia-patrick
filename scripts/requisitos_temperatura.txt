@@ -1,0 +1,6 @@
+# Coletor de Altas temperaturas (scripts/baixar_temperatura.py), instalado num ambiente isolado no GitHub Actions.
+# ecCodes (ECMWF) para Python com a biblioteca em roda binária; versões fixas para não mudar sem aviso.
+eccodes==2.51.0
+eccodeslib==2.50.2.38
+eckitlib==2.5.1.38
+numpy>=1.26,<3

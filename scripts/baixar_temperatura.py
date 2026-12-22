@@ -62,6 +62,8 @@ CAIXA_GFS = {"oeste": -52.0, "leste": -38.0, "norte": -13.0, "sul": -24.0}   # i
 GRIB_MAX = 8 * 1024 * 1024
 IDX_MAX = 2 * 1024 * 1024
 INICIO = time.time()
+VERSAO = 2
+CODIFICACAO = "uint16 little-endian em base64: valor = (°C + 10) x 1000 (milésimos), 65535 = sem dado; linhas do norte para o sul"
 
 
 class Indisponivel(Exception):
@@ -363,7 +365,8 @@ def processar_modelo(modelo, destino, indice, agora, reprocessar):
             if run + timedelta(hours=atraso) <= agora and run not in cands:
                 cands.append(run)
     cands = sorted(cands, reverse=True)[:MANTER[modelo]]
-    st, novas = {"resultado": "sem rodada nova"}, 0
+    mais_nova = max((r["rodada_utc"] for r in lista), default=None)
+    st, novas = ({"resultado": "ok", "rodada": mais_nova} if mais_nova else {"resultado": "sem rodada"}), 0
     for i, run in enumerate(cands):
         chave = f"{run:%Y-%m-%dT%H:%MZ}"
         if chave in tem and not (reprocessar and i == 0):
@@ -390,11 +393,12 @@ def processar_modelo(modelo, destino, indice, agora, reprocessar):
             gravar_json(os.path.join(destino, arq), obj)
             lista = [r for r in lista if r["rodada_utc"] != chave] + [dict({"rodada_utc": chave, "arquivo": arq, "datas": datas, "versao": VERSAO}, **({"horizonte_h": extra["horizonte_h"]} if "horizonte_h" in extra else {}))]
             novas += 1
-            st = {"resultado": "ok", "rodada": chave}
+            if st["resultado"] != "erro":
+                st = {"resultado": "ok", "rodada": max(chave, st.get("rodada") or chave)}
             log(f"{F['nome']} {chave}: ok em {time.time() - t0:.0f} s ({len(datas)} dias).")
         except Indisponivel as e:
             log(f"{F['nome']} {chave}: ainda não disponível ({e}).")
-            if st["resultado"] != "ok":
+            if st["resultado"] == "sem rodada":
                 st = {"resultado": "aguardando publicação", "rodada": chave, "detalhe": str(e)[:200]}
         except Exception as e:   # mantém o que já existe
             log(f"{F['nome']} {chave}: ERRO {e}")
