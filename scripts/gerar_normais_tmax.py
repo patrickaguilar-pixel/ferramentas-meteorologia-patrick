@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera umidade-minima/dados/temperatura/normais_tmax_<gfs|wrf>_<MM>.json, um por modelo e mês (roda uma vez, fora do GitHub Actions).
+"""Gera altas-temperaturas/dados/normais_tmax_<gfs|wrf>_<MM>.json, um por modelo e mês (roda uma vez, fora do GitHub Actions).
 
 Normais mensais da temperatura máxima do INMET 1991-2020 interpoladas por IDW nos pontos da grade
 de cada modelo, com o MESMO método do kit da equipe (produto_temperatura.py, 22/12/2026):
@@ -13,7 +13,7 @@ Grades (linhas do norte para o sul):
 Valores em float32 little-endian em base64 (linha a linha, do norte para o sul): o desvio e os limiares dão
 o mesmo resultado do kit (com centésimos, pontos a menos de 0,005 °C do limiar mudavam de lado).
 
-Uso: python3 scripts/gerar_normais_tmax.py scripts/dados_inmet umidade-minima/dados/temperatura
+Uso: python3 scripts/gerar_normais_tmax.py scripts/dados_inmet altas-temperaturas/dados
 """
 import base64
 import json

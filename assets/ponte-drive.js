@@ -230,6 +230,7 @@
     'reservatorios': ['1YZ_J-QTzj7S8G_qnRtg2Zs-b31J2itmq', 'Reservatórios'],
     'curto-prazo': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
     'umidade-minima': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],
+    'altas-temperaturas': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],   // 22/12/2026: mesma pasta da Umidade Mínima até a equipe criar uma própria
     // 19/11/2026: Mapas Climáticos. Enquanto não houver pasta própria, salva na da Chuva (igual ao pastaPara_ do Codigo.gs);
     // ao criar a pasta "Mapas Climáticos", trocar aqui o ID e o nome, e pôr o mesmo ID em CONFIG.PASTAS.mapasClimaticos
     'mapas-climaticos': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
@@ -357,11 +358,13 @@
     'umidade-minima': [
       { id: 'urPng', nome: 'Mapa de umidade mínima', tipo: 'PNG', desc: 'Imagem 300 dpi', vista: '#abaMapa', precisa: 'Clique em “Carregar dados”' },
       { id: 'urCsv', nome: 'Tabela das mesorregiões', tipo: 'CSV', vista: '#abaMapa', precisa: 'Clique em “Carregar dados”' },
-      { id: 'relPdf', nome: 'Relatório (Aviso Meteorológico)', tipo: 'PDF', desc: 'A4, igual à prévia', vista: '#abaRel', onde: 'Relatório (PDF)', aba: '#abaRelBtn', precisa: 'Carregue os dados na aba Mapa e tabela' },
-      // 22/12/2026: aba Altas temperaturas
-      { id: 'tpPng', nome: 'Altas temperaturas: mapa aberto', tipo: 'PNG', desc: 'Imagem 300 dpi', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Abra um mapa só (na síntese, clique num dos 4 mapas)' },
-      { id: 'tpPrancha', nome: 'Altas temperaturas: síntese 2 × 2', tipo: 'PNG', desc: 'Os 4 mapas da síntese numa imagem', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Espere os dados carregarem' },
-      { id: 'tpCsv', nome: 'Altas temperaturas: mesorregiões', tipo: 'CSV', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Espere os dados carregarem' }
+      { id: 'relPdf', nome: 'Relatório (Aviso Meteorológico)', tipo: 'PDF', desc: 'A4, igual à prévia', vista: '#abaRel', onde: 'Relatório (PDF)', aba: '#abaRelBtn', precisa: 'Carregue os dados na aba Mapa e tabela' }
+    ],
+    // 22/12/2026: Altas Temperaturas (ferramenta nova, painel de testes)
+    'altas-temperaturas': [
+      { id: 'tpPng', nome: 'Mapa aberto', tipo: 'PNG', desc: 'Imagem 300 dpi', precisa: 'Abra um mapa só (na síntese, clique num dos 4 mapas)' },
+      { id: 'tpPrancha', nome: 'Síntese 2 × 2', tipo: 'PNG', desc: 'Os 4 mapas da síntese numa imagem', precisa: 'Espere os dados carregarem' },
+      { id: 'tpCsv', nome: 'Mesorregiões', tipo: 'CSV', precisa: 'Espere os dados carregarem' }
     ],
     // Mapas Climáticos (13/11/2026): os PNG só liberam com a conferência concluída e "Conferido por" preenchido
     'mapas-climaticos': [
@@ -457,7 +460,8 @@
     'chuva': [[null, 'Mapa final', layoutAoVivo]],   // 09/11: sem o painel na tela, monta na hora
     'alertas': [['#mapSvg', 'Mapa de alertas'], ['#relPages .a4 svg', 'Relatório (página 1)']],
     'curto-prazo': [['#cpMapaA img', 'Mapa'], ['#cpMapaB img', 'Mapa 2 (Comparar)']],
-    'umidade-minima': [['#urMapa img', 'Mapa de umidade mínima'], ['#relCanvas', 'Relatório (página 1)'], ['#tpMapa img', 'Altas temperaturas']],
+    'umidade-minima': [['#urMapa img', 'Mapa de umidade mínima'], ['#relCanvas', 'Relatório (página 1)']],
+    'altas-temperaturas': [['#tpMapa img', 'Mapa de altas temperaturas']],
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
     'reservatorios': [['#resCanvas', 'Reservatórios'], ['#wk1Canvas', 'Week 1'], ['#wk2Canvas', 'Week 2'],
@@ -578,7 +582,7 @@
   }
   function aberto() { return !!(fundo && fundo.classList.contains('on')); }
 
-  var NOMES = { 'previsao': 'Previsão diária', 'tempo-severo': 'Tempo Severo', 'chuva': 'Chuva e Tendência', 'alertas': 'Alertas', 'reservatorios': 'Reservatórios e Tendência', 'curto-prazo': 'Curto Prazo', 'umidade-minima': 'Umidade Mínima', 'mapas-climaticos': 'Mapas Climáticos', 'monitor-climatico': 'Monitor Climático' };
+  var NOMES = { 'previsao': 'Previsão diária', 'tempo-severo': 'Tempo Severo', 'chuva': 'Chuva e Tendência', 'alertas': 'Alertas', 'reservatorios': 'Reservatórios e Tendência', 'curto-prazo': 'Curto Prazo', 'umidade-minima': 'Umidade Mínima', 'altas-temperaturas': 'Altas Temperaturas', 'mapas-climaticos': 'Mapas Climáticos', 'monitor-climatico': 'Monitor Climático' };
   function nomeDoMapa() {   // ferramenta · aba aberta (ex.: "Previsão diária · Boletim em PDF")
     var aba = document.querySelector('[role=tab][aria-selected=true], .tab.active');
     var t = aba ? aba.textContent.replace(/\s+/g, ' ').trim() : '';

@@ -1,8 +1,8 @@
 name: Dados de Altas temperaturas (GFS e WRF, Tmax diária)
 
-# Baixa a temperatura a 2 m do GFS 0,25° (NOAA, AWS) e do WRF 7 km (CPTEC/INPE), só no recorte de MG,
-# monta a Tmax de cada dia local (UTC-3) como no kit da equipe e grava umidade-minima/dados/temperatura/.
-# Aba "Altas temperaturas" da Umidade Mínima. Não mexe nos dados da UR nem das outras ferramentas.
+# Baixa a temperatura a 2 m do GFS 0,25° (NOAA, AWS), do ECMWF IFS (dados abertos) e do WRF 7 km (CPTEC/INPE), só no recorte de MG,
+# monta a Tmax de cada dia local (UTC-3) como no kit da equipe e grava altas-temperaturas/dados/.
+# Ferramenta Altas Temperaturas (altas-temperaturas/). Não mexe nos dados da UR nem das outras ferramentas.
 # Só faz commit quando muda alguma coisa. Nada de senha ou chave.
 
 on:
@@ -46,14 +46,14 @@ jobs:
       - name: Baixar e processar a temperatura (GFS e WRF)
         env:
           REPROCESSAR: ${{ inputs.reprocessar && '1' || '0' }}
-        run: /tmp/venv/bin/python -I scripts/baixar_temperatura.py umidade-minima/dados/temperatura
+        run: /tmp/venv/bin/python -I scripts/baixar_temperatura.py altas-temperaturas/dados
 
       - name: Gravar se mudou
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add umidade-minima/dados/temperatura
+          git add altas-temperaturas/dados
           if git diff --cached --quiet; then
             echo "Nada novo."
             exit 0

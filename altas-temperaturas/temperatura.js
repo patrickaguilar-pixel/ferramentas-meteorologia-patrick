@@ -1,5 +1,5 @@
 /*
- * Umidade Mínima — aba "Altas temperaturas" v0.2 (22/12/2026, Patrick/Claude), a partir do kit da equipe
+ * Altas Temperaturas v0.3 (22/12/2026, Patrick/Claude), a partir do kit da equipe
  * (Kit_Altas_Temperaturas_SIMGE: gfs_tmax.py, produto_temperatura.py, LEIA-ME e exemplo_sintese.png).
  *
  * - Modelo (GFS 0,25° ou WRF 7 km), rodada (as guardadas pelo robô) e período (dias locais completos, UTC-3).
@@ -10,13 +10,14 @@
  * - Isolinhas: Tmax a cada 2 °C; desvio em −4, −2, 0, 2, 5, 8, 10 e 12 °C (do kit).
  * - Valores em pontos espalhados por Minas (no estilo dos rótulos das isolinhas): todos os mapas, só os de dias ou nenhum.
  * v0.2 (22/12/2026): ECMWF IFS 0,25° e 0,1° (dados abertos) e valores nos mapas.
+ * v0.3 (22/12/2026): ferramenta própria (altas-temperaturas/); antes era uma aba da Umidade Mínima.
  * - Exportação: PNG do mapa aberto (layout A4 da plataforma), prancha 2 × 2 da síntese (PNG) e CSV das mesorregiões.
- * Lê umidade-minima/dados/temperatura/ (gerado pelo GitHub Actions: scripts/baixar_temperatura.py).
- * Não altera nada da aba de umidade (app.js) nem do relatório (relatorio.js): só usa as mesmas bibliotecas.
+ * Lê altas-temperaturas/dados/ (gerado pelo GitHub Actions: scripts/baixar_temperatura.py).
+ * Usa as mesorregiões da Umidade Mínima (umidade-minima/meso.js) e as cidades da Chuva (chuva/data/cidades.js).
  */
 (function () {
   'use strict';
-  const DIR = (window.BASE_DADOS || '../') + 'umidade-minima/dados/temperatura/';
+  const DIR = (window.BASE_DADOS || '../') + 'altas-temperaturas/dados/';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, c = 1) => (v == null || !isFinite(v)) ? '—' : v.toFixed(c).replace('.', ',').replace(/^-/, '−');
@@ -586,18 +587,7 @@
     baixar(`AltasTemperaturas_mesorregioes_${tag()}.csv`, new Blob([txt], { type: 'text/csv;charset=utf-8' }));
   }
 
-  /* ---------------- aba ---------------- */
-  function abaTemp(ativa) {
-    $('abaTemp').hidden = !ativa;
-    $('abaTempBtn').setAttribute('aria-selected', String(ativa)); $('abaTempBtn').classList.toggle('ativa', ativa);
-    if (ativa) {
-      $('abaMapa').hidden = true; $('abaRel').hidden = true;
-      ['abaMapaBtn', 'abaRelBtn'].forEach(id => { $(id).setAttribute('aria-selected', 'false'); $(id).classList.remove('ativa'); });
-      const pv = $('previewBtn'); if (pv) pv.hidden = true;   // a prévia desta aba fica no painel (botão Prévia do mapa)
-      try { sessionStorage.setItem('urAba', 'temp'); } catch (e) { }
-      if (!S.indice && !S.carregando) carregarIndice();
-    }
-  }
+  /* ---------------- tela ---------------- */
   function lerLimiar(id, padrao, min, max) {
     const v = parseFloat(String($(id).value).replace(',', '.'));
     if (!isFinite(v) || v < min || v > max) { $(id).value = String(padrao).replace('.', ','); return padrao; }
@@ -605,8 +595,6 @@
   }
   function iniciar() {
     if (!$('abaTemp')) return;
-    $('abaTempBtn').addEventListener('click', () => abaTemp(true));
-    ['abaMapaBtn', 'abaRelBtn'].forEach(id => $(id).addEventListener('click', () => abaTemp(false)));   // relatorio.js mostra a aba dele
     $('tpLoad').addEventListener('click', () => { S.indice = null; S.rodadas = {}; carregarIndice(); });
     $('tpModelo').addEventListener('change', e => { S.modelo = e.target.value; preencherRodadas(); abrirRodada(); });
     $('tpRodada').addEventListener('change', e => { S.rodada = e.target.value; abrirRodada(); });
@@ -631,8 +619,7 @@
     $('tpCsv').addEventListener('click', csv);
     $('tpPrevia').addEventListener('click', () => { const v = vistaAtual(); if (v && S.calc) LayoutMapa.previa(opMapa(v, S.dia)); });
     desenhar();
-    let a = 'mapa'; try { a = sessionStorage.getItem('urAba') || 'mapa'; } catch (e) { }
-    if (a === 'temp' || /[?&#]aba=temp/.test(location.search + location.hash)) abaTemp(true);
+    carregarIndice();
   }
   window.AltasTemperaturas = { _S: S, opMapa: (t, d) => S.calc ? opMapa(t, d || 0) : null, calcular: () => S.R && calcular(), ESC_TMAX, ESC_DESV, escDias };   // para conferência no console
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();

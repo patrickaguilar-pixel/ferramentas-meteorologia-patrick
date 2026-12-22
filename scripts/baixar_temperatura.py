@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Coletor da TEMPERATURA MÁXIMA diária prevista (GFS 0,25° e WRF 7 km) para a aba "Altas temperaturas"
-da ferramenta Umidade Mínima (22/12/2026). Segue o kit da equipe (Kit_Altas_Temperaturas_SIMGE):
+"""Coletor da TEMPERATURA MÁXIMA diária prevista (GFS, ECMWF e WRF) para a ferramenta Altas Temperaturas
+(altas-temperaturas/, 22/12/2026; começou como aba da Umidade Mínima). Segue o kit da equipe (Kit_Altas_Temperaturas_SIMGE):
 
 Dia local = UTC-3: abre às 03Z e fecha às 03Z do dia seguinte. Só entram dias locais COMPLETOS.
 
@@ -28,14 +28,14 @@ Cuidados (os mesmos dos outros coletores):
   - valores finitos entre -60 e 65 °C; campo constante é recusado;
   - grava em arquivo temporário e troca de uma vez; o índice só muda quando há rodada nova ou o estado muda.
 
-Saída em umidade-minima/dados/temperatura/:
+Saída em altas-temperaturas/dados/:
   indice.json                  rodadas disponíveis de cada modelo (as mais novas primeiro) e o estado
   gfs_AAAAMMDDHH.json          Tmax diária (milésimos de °C, uint16 em base64, ver CODIFICACAO)
   wrf_AAAAMMDDHH.json          idem
 A normal climatológica e o desvio são calculados na página (normais do INMET por IDW, pré-calculadas
 na grade de cada modelo por scripts/gerar_normais_tmax.py, um arquivo por modelo e mês).
 
-Uso: python3 -I scripts/baixar_temperatura.py umidade-minima/dados/temperatura
+Uso: python3 -I scripts/baixar_temperatura.py altas-temperaturas/dados
      REPROCESSAR=1 refaz a rodada mais recente de cada modelo.
 """
 import base64
