@@ -499,8 +499,8 @@
   function desenhar() {
     const el = $('tpMapa'), ok = !!(S.calc && window.LayoutMapa);
     $('tpDiaBox').hidden = !(S.vista === 'dia_t' || S.vista === 'dia_d');
-    ['tpPng', 'tpPrevia'].forEach(id => $(id).disabled = !ok || S.vista === 'sint');
-    ['tpPrancha', 'tpCsv'].forEach(id => $(id).disabled = !ok);
+    $('tpPng').disabled = !ok || S.vista === 'sint';
+    ['tpPrancha', 'tpCsv', 'previewBtn'].forEach(id => $(id).disabled = !ok);
     $('tpPngDica').hidden = !(ok && S.vista === 'sint');
     tabela();
     if (!S.calc) { el.className = 'folha-mapa'; el.innerHTML = '<div class="vazio">Sem dados para desenhar o mapa.</div>'; return; }
@@ -509,8 +509,8 @@
     if (S.vista === 'sint') {
       el.className = 'tpGrade';
       ['pico_t', 'pico_d', 'dias_t', 'dias_d'].forEach(t => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'tpMini folha-mapa'; b.title = 'Abrir ' + VISTAS[t].replace('Síntese · ', '');
-        b.appendChild(img(opMapa(t))); b.addEventListener('click', () => { S.vista = t; $('tpVista').value = t; desenhar(); });
+        const b = document.createElement('div'); b.className = 'tpMini folha-mapa';
+        b.appendChild(img(opMapa(t)));
         el.appendChild(b);
       });
     } else {
@@ -518,6 +518,32 @@
       el.appendChild(img(opMapa(S.vista, S.dia)));
     }
   }
+
+  /* ---------------- prévia: todos os mapas em ordem, com rolagem ---------------- */
+  function previa() {
+    if (!S.calc) return;
+    const daily = S.vista === 'dia_t' || S.vista === 'dia_d';
+    const lista = daily ? S.calc.dias.map((d, i) => [S.vista, i]) : ['pico_t', 'pico_d', 'dias_t', 'dias_d'].map(t => [t, 0]);
+    let m = $('tpPreviaTela');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'tpPreviaTela'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Prévia dos mapas');
+      m.innerHTML = '<div class="tpPvCaixa"><div class="tpPvTopo"><span data-titulo></span><button type="button" data-fechar class="btn">Fechar</button></div><div class="tpPvLista" data-lista></div></div>';
+      m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-fechar')) fecharPrevia(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.style.display === 'flex') fecharPrevia(); });
+      document.body.appendChild(m);
+    }
+    m.querySelector('[data-titulo]').textContent = daily ? `Prévia: ${VISTAS[S.vista].replace('Dia a dia · ', '')}, dia a dia (${lista.length} mapas)` : 'Prévia: síntese do período (4 mapas)';
+    const caixa = m.querySelector('[data-lista]'); caixa.innerHTML = '';
+    lista.forEach(([t, i], k) => {
+      const f = document.createElement('figure'), op = opMapa(t, i);
+      f.appendChild(img(op));
+      const c = document.createElement('figcaption'); c.textContent = `${k + 1} de ${lista.length} · ${op.titulo}`; f.appendChild(c);
+      caixa.appendChild(f);
+    });
+    m.style.display = 'flex'; caixa.scrollTop = 0; document.body.style.overflow = 'hidden';
+    m.querySelector('[data-fechar]').focus();
+  }
+  function fecharPrevia() { const m = $('tpPreviaTela'); if (m) m.style.display = 'none'; document.body.style.overflow = ''; }
 
   /* ---------------- tabela ---------------- */
   function tabela() {
@@ -617,7 +643,7 @@
     $('tpPng').addEventListener('click', png);
     $('tpPrancha').addEventListener('click', prancha);
     $('tpCsv').addEventListener('click', csv);
-    $('tpPrevia').addEventListener('click', () => { const v = vistaAtual(); if (v && S.calc) LayoutMapa.previa(opMapa(v, S.dia)); });
+    $('previewBtn').addEventListener('click', previa);
     desenhar();
     carregarIndice();
   }

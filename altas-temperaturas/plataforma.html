@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261222c">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261222d">
 </head>
 <body>
 <div class="bar">
@@ -21,7 +21,7 @@
   </nav>
   <div class="spacer"></div>
   <div class="actions">
-    <button class="btn" id="tpPrevia" type="button" disabled>
+    <button class="btn" id="previewBtn" type="button" disabled title="Ver os mapas em tamanho grande, em ordem">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       Prévia do mapa</button>
     <!-- arquivos: saem pelo botão OPÇÕES DE SALVAMENTO (assets/ponte-drive.js), que esconde estes botões -->
@@ -67,7 +67,7 @@
         <div class="tpMais"><label>Valores no mapa <select id="tpValores" class="field"></select></label></div>
       </div>
       <div class="checks"><label><input id="tpCidades" type="checkbox" checked> Cidades de referência</label></div>
-      <p id="tpPngDica" class="hint" hidden>Na síntese, clique num dos 4 mapas para abri-lo sozinho (PNG e prévia do mapa). A prancha 2 × 2 sai pelo botão OPÇÕES DE SALVAMENTO.</p>
+      <p id="tpPngDica" class="hint" hidden>Para salvar um mapa sozinho em PNG, escolha-o em <b>Mostrar</b>. A prancha 2 × 2 sai pelo botão OPÇÕES DE SALVAMENTO. A <b>Prévia do mapa</b> mostra os 4 mapas em ordem.</p>
     </div>
     <details class="sec">
       <summary>Como é calculado</summary>
@@ -87,7 +87,7 @@
     </details>
     <details class="sec">
       <summary>Sobre esta versão <small>v0.2</small></summary>
-      <div class="secbody"><p>v0.3: ferramenta própria (antes era uma aba da Umidade Mínima).</p><p>v0.2: ECMWF 0,25° e 0,1° e valores nos mapas (números espalhados por Minas, no estilo dos rótulos das isolinhas; nos mapas de dias, o valor do ponto da grade mais próximo).</p><p>v0.1: primeira versão das altas temperaturas: GFS, ECMWF (0,25° e 0,1°) e WRF, rodada, período, limiares, mapas diários, síntese, tabela por mesorregião e arquivos (PNG do mapa, prancha 2 × 2 e CSV) pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
+      <div class="secbody"><p>v0.3: ferramenta própria (antes era uma aba da Umidade Mínima). A Prévia do mapa mostra os mapas em ordem, com rolagem (síntese: os 4; dia a dia: todos os dias do período).</p><p>v0.2: ECMWF 0,25° e 0,1° e valores nos mapas (números espalhados por Minas, no estilo dos rótulos das isolinhas; nos mapas de dias, o valor do ponto da grade mais próximo).</p><p>v0.1: primeira versão das altas temperaturas: GFS, ECMWF (0,25° e 0,1°) e WRF, rodada, período, limiares, mapas diários, síntese, tabela por mesorregião e arquivos (PNG do mapa, prancha 2 × 2 e CSV) pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
     </details>
   </section>
 
@@ -108,18 +108,25 @@
   .tpMais[hidden]{display:none}
   #tpModelo{min-width:0}
   .tpGrade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tpMini{padding:0;border:1px solid transparent;cursor:zoom-in;min-height:60px}
-  .tpMini:hover,.tpMini:focus-visible{border-color:var(--brand,#006cbf);outline:none}
+  .tpMini{padding:0;min-height:60px}
   @media (max-width:640px){.tpGrade{grid-template-columns:1fr}}
+  #tpPreviaTela{position:fixed;inset:0;z-index:99990;background:rgba(9,43,106,.45);display:none;align-items:center;justify-content:center;padding:16px}
+  .tpPvCaixa{background:#fff;border-radius:12px;padding:14px;width:min(1200px,96vw);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .tpPvTopo{display:flex;align-items:center;gap:8px;margin-bottom:10px;font:600 15px Barlow,Arial,sans-serif;color:#092b6a}
+  .tpPvTopo span{flex:1}
+  .tpPvLista{overflow-y:auto;display:grid;gap:14px;padding-right:4px}
+  .tpPvLista figure{margin:0;border:1px solid #d3e4f2;border-radius:10px;background:#f6fafd;padding:8px}
+  .tpPvLista img{display:block;width:100%;height:auto;background:#fff}
+  .tpPvLista figcaption{font:600 13px Barlow,Arial,sans-serif;color:#5f7393;margin-top:6px}
 </style>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='altas-temperaturas';window.VERSAO_APP='teste-20261222c';</script>
-<script src="../previsao/data/geo.js?v=teste-20261222c"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261222c"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261222c"></script>
-<script src="../umidade-minima/meso.js?v=teste-20261222c"></script>   <!-- 12 mesorregiões (as mesmas da Umidade Mínima) -->
-<script src="../altas-temperaturas/temperatura.js?v=teste-20261222c"></script>
-<script src="../assets/ponte-drive.js?v=teste-20261222c"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261222c"></script>   <!-- Planner da semana + Sugestões -->
+<script>window.BASE_DADOS='../';window.FERRAMENTA='altas-temperaturas';window.VERSAO_APP='teste-20261222d';</script>
+<script src="../previsao/data/geo.js?v=teste-20261222d"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261222d"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261222d"></script>
+<script src="../umidade-minima/meso.js?v=teste-20261222d"></script>   <!-- 12 mesorregiões (as mesmas da Umidade Mínima) -->
+<script src="../altas-temperaturas/temperatura.js?v=teste-20261222d"></script>
+<script src="../assets/ponte-drive.js?v=teste-20261222d"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261222d"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>
