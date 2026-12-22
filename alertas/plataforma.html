@@ -159,7 +159,12 @@ dialog .r{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wra
 .busy{opacity:.6;pointer-events:none}
 
 /* ===================== Alertas ===================== */
-:root{--select:#65b7df;--active:#f1c34d;--expiring:#f29f54;--expired:#d9534f;--ambar:#8f560a;--ambar-fundo:#fbf1df}
+/* 16/12/2026: cores iguais ao painel dashboard-igam/alertas_vigentes.html (objeto ESQUEMA); se mudar aqui, mudar lá.
+   Vigente #d9534f a 82% | perto de vencer (≤ 30 min) #d9534f a 40% | vencido #a0a8ae a 50%.
+   As variáveis abaixo são os tons sólidos (cor sobre branco) usados nos cartões e na legenda. */
+:root{--select:#65b7df;--active:#d9534f;--expiring:#f0bab9;--expired:#d0d4d6;--expired-bg:#f3f4f5;--ambar:#8f560a;--ambar-fundo:#fbf1df}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--expired-bg:#1e2733}}
+:root[data-theme="dark"]{--expired-bg:#1e2733}
 main.alt{grid-template-columns:minmax(340px,410px) 1fr}
 main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
 @media (max-width:1180px){main.alt,main.plt{grid-template-columns:1fr}}
@@ -185,9 +190,9 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
 .municipio{fill:#ffffff;fill-opacity:0;stroke:#aebcc5;stroke-width:.55;cursor:pointer;vector-effect:non-scaling-stroke;pointer-events:all}
 .municipio:hover{fill:#d9eef8;fill-opacity:.20;stroke:#6f8794;stroke-width:.75}
 .municipio.selected{fill:var(--select);fill-opacity:.80;stroke:#0b4f7a;stroke-width:2}
-.municipio.alerted{fill:var(--active);fill-opacity:.80;stroke:#7a5200;stroke-width:1.8}
-.municipio.expiring{fill:var(--expiring);fill-opacity:.82;stroke:#8a4a0c;stroke-width:1.8}
-.municipio.expired{fill:var(--expired);fill-opacity:.82;stroke:#6e1717;stroke-width:1.8}
+.municipio.alerted{fill:#d9534f;fill-opacity:.82;stroke:#6e1717;stroke-width:1.8}
+.municipio.expiring{fill:#d9534f;fill-opacity:.40;stroke:#b8433f;stroke-width:1.8}
+.municipio.expired{fill:#a0a8ae;fill-opacity:.50;stroke:#5c656c;stroke-width:1.8}
 .label{font-size:1.8px;font-weight:400;fill:#20313d;text-anchor:middle;pointer-events:none;
         paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round;display:none}
 .labels-visible .label{display:block}
@@ -212,7 +217,7 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
 .alist{display:grid;gap:8px}
 .alert-card{border:1px solid var(--line);border-left:5px solid var(--active);border-radius:9px;padding:9px 11px;background:var(--card)}
 .alert-card.expiring{border-left-color:var(--expiring)}
-.alert-card.expired{border-left-color:var(--expired);background:var(--err-bg)}
+.alert-card.expired{border-left-color:var(--expired);background:var(--expired-bg)}
 .alert-card b{font-size:14px}
 .alert-card div{font-size:13px;color:var(--muted);margin-top:2px}
 .alert-card .alert-status{font-weight:600;color:var(--ink-2)}
@@ -400,11 +405,11 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
     </div>
     <div class="status legendrow">
       <span><i style="background:#65b7df"></i>seleção atual</span>
-      <span><i style="background:#f1c34d"></i>alerta vigente</span>
-      <span><i style="background:#f29f54"></i>perto de vencer</span>
-      <span><i style="background:#d9534f"></i>prazo vencido</span>
+      <span><i style="background:#d9534f"></i>alerta vigente</span>
+      <span><i style="background:#f0bab9"></i>perto de vencer</span>
+      <span><i style="background:#d0d4d6"></i>prazo vencido</span>
       <span><i class="ln"></i>limite de mesorregião</span>
-      <span class="ver">Versão teste-20261222g</span>
+      <span class="ver">Versão teste-20261222h</span>
     </div>
   </section>
 </main>
@@ -499,7 +504,7 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
     </header>
     <div class="msg" id="relMsg" hidden role="status" aria-live="polite"></div>
     <div class="pages" id="relPages"></div>
-    <div class="vbar">Versão teste-20261222g</div>
+    <div class="vbar">Versão teste-20261222h</div>
   </section>
 </main>
 
@@ -576,16 +581,16 @@ main.plt{grid-template-columns:minmax(440px,1fr) minmax(420px,.9fr)}
     info.innerHTML='<b>Minas Gerais</b> • carregando '+falta.map(function(k){return nomes[k];}).join(' e ')+'… ('+s+' s)'+
       (s>=20?'<br><span style="color:#b3261e">Está demorando. Confira a internet e recarregue com Ctrl+F5. Arquivo: '+BASE+'alertas/data/'+falta[0]+'.js</span>':'');
   },1000);
-  window.BASE_DADOS=BASE;window.VERSAO_APP='teste-20261222g';
+  window.BASE_DADOS=BASE;window.VERSAO_APP='teste-20261222h';
   window.alertasDados=Promise.all([
     carregar(BASE+'alertas/data/municipios.js').then(function(){pendentes.municipios=false;}),
     carregar(BASE+'alertas/data/mesorregioes.js').then(function(){pendentes.mesorregioes=false;},function(){pendentes.mesorregioes=false;}),  // opcional
-    carregar(BASE+'alertas/app-drive.js?v=teste-20261222g')     // código da página (GitHub Pages)
+    carregar(BASE+'alertas/app-drive.js?v=teste-20261222h')     // código da página (GitHub Pages)
   ]);
   // jsPDF só é usado no relatório: carrega depois, sem atrasar o mapa
-  window.alertasJsPdf=window.alertasDados.catch(function(){}).then(function(){return carregar(BASE+'previsao/lib/jspdf.umd.min.js?v=teste-20261222g');});
+  window.alertasJsPdf=window.alertasDados.catch(function(){}).then(function(){return carregar(BASE+'previsao/lib/jspdf.umd.min.js?v=teste-20261222h');});
 })();
 </script>
-<script src="../assets/planner-teste.js?v=teste-20261222g"></script>   <!-- Planner da semana (botão na barra) -->
+<script src="../assets/planner-teste.js?v=teste-20261222h"></script>   <!-- Planner da semana (botão na barra) -->
 </body>
 </html>

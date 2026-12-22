@@ -12,6 +12,17 @@ for arq, f in PAG:
     open(os.path.join(REPO, f, 'plataforma.html'), 'w', encoding='utf-8').write(s)
     print('ok', f)
 
+# 22/12/2026: Central de Avisos (Avisos_visual.html, rota ?f=avisos). Só funciona com o Avisos.gs; no teste, avisos/demo-teste.js
+# simula as funções do servidor no navegador (localStorage) e põe a faixa de teste.
+s = open(os.path.join(GAS, 'Avisos_visual.html'), encoding='utf-8').read()
+s = s.replace('%%BASE%%', '../').replace('%%FERRAMENTA%%', 'avisos').replace('%%VERSAO%%', V)
+assert '<head>' in s, 'Avisos_visual.html sem <head>'
+s = s.replace('<head>', '<head><script src="demo-teste.js?v=' + V + '"></script>', 1)
+s = '<!-- CÓPIA DE TESTE gerada de Avisos_visual.html (Apps Script oficial) + avisos/demo-teste.js. Não entregar à equipe. -->\n' + s
+os.makedirs(os.path.join(REPO, 'avisos'), exist_ok=True)
+open(os.path.join(REPO, 'avisos', 'plataforma.html'), 'w', encoding='utf-8').write(s)
+print('ok avisos')
+
 # planner-teste.js = planner.js oficial + dados de demonstração (só fora do Apps Script)
 pj = open(os.path.join(REPO, 'assets', 'planner.js'), encoding='utf-8').read()
 gs = open(os.path.join(GAS, 'Planner.gs'), encoding='utf-8').read()
@@ -36,5 +47,8 @@ assert a in pj, 'trecho do carregar() mudou no planner.js oficial'
 b = "  function carregar() {\n    if (!temServidor) { S.dados = dadosDemo(); S.msg = 'DEMONSTRAÇÃO (painel de testes): produtos iniciais do manual. Na plataforma oficial, o quadro lê a planilha do planner.'; return; }"
 pj = pj.replace(a, demo + b)
 pj = '/* CÓPIA DE TESTE do assets/planner.js oficial, com dados de demonstração. Não entregar à equipe. */\n' + pj
-open(os.path.join(REPO, 'assets', 'planner-teste.js'), 'w', encoding='utf-8').write(pj)
-print('ok planner-teste.js')
+if os.environ.get('GERAR_PLANNER') == '1':   # 22/12/2026: o planner-teste.js tem ajuste manual no fim (carrega sugestoes-teste.js); só regera se pedir
+    open(os.path.join(REPO, 'assets', 'planner-teste.js'), 'w', encoding='utf-8').write(pj)
+    print('ok planner-teste.js')
+else:
+    print('planner-teste.js mantido (GERAR_PLANNER=1 para regerar; o planner.js oficial não mudou desde o último)')

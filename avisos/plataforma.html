@@ -1,0 +1,166 @@
+<!-- CÓPIA DE TESTE gerada de Avisos_visual.html (Apps Script oficial) + avisos/demo-teste.js. Não entregar à equipe. -->
+<!-- Avisos_visual.html — Central de Avisos Meteorológicos (2026.12.09.2). Rota ?f=avisos. Dados na planilha via Avisos.gs.
+     v2: publicações do SIMGE em quadro lateral; "Avaliação | Elaboração" num só card; cards recolhíveis e paginados; links curtos. -->
+<!doctype html><html lang="pt-BR"><head><script src="demo-teste.js?v=teste-20261222h"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central de Avisos Meteorológicos</title><style>
+:root{--nav:#12334b;--blue:#176b98;--bg:#eef3f6;--line:#d6e0e7;--muted:#607586}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px system-ui,Arial;color:#20394b}
+header{background:var(--nav);color:white;padding:20px max(24px,calc((100vw - 1480px)/2));display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}header h1{margin:5px 0;font-size:24px}header small{color:#c4d8e5}header a{color:#c4d8e5}
+.layout{max-width:1480px;margin:20px auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.toolbar,.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between;margin:0 0 14px}.toolbar h2{margin:0;font-size:20px}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:9px 13px;background:white;color:var(--nav)}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:disabled{opacity:.5;cursor:default}button.small{padding:4px 9px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:white;padding:17px;border:1px solid var(--line);border-radius:9px;text-align:left}.stat b{display:block;font-size:27px;margin-bottom:4px}.stat.active{outline:2px solid var(--blue)}.stat small{color:var(--muted)}
+.filters{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}input,select,textarea{border:1px solid #b9c9d4;border-radius:6px;padding:10px;background:white;color:#20394b}input[type=search]{flex:1;min-width:200px}
+.panel{background:white;border:1px solid var(--line);border-radius:9px;margin:13px 0;padding:0;overflow:hidden}
+.panel>summary{list-style:none;cursor:pointer;padding:14px 17px;display:flex;justify-content:space-between;gap:12px;align-items:start}.panel>summary::-webkit-details-marker{display:none}
+.panel>summary h3{margin:0 0 4px;font-size:16px}.panel>summary h3::before{content:'▸ ';color:var(--muted)}.panel[open]>summary h3::before{content:'▾ '}
+.panel .body{padding:0 17px 16px;border-top:1px solid #eef2f5}.panel p{margin:10px 0}
+.muted{color:var(--muted);font-size:12px}.pill{font-size:12px;border-radius:20px;padding:4px 9px;background:#e7eef3;white-space:nowrap}.avaliacao,.elaboracao{background:#fff0ce;color:#845900}.emitido{background:#dff2e7;color:#226840}.historico{background:#e8edf1;color:#566773}
+.note{white-space:pre-wrap;background:#f4f7f9;padding:10px;border-radius:5px;margin:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.empty{padding:24px;color:var(--muted);text-align:center}.alerta{color:#9c4141;font-weight:600}
+a{color:var(--blue)}.ref{overflow-wrap:anywhere;word-break:break-word}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}.pager .line{gap:6px}
+aside.site{position:sticky;top:12px;background:white;border:1px solid var(--line);border-radius:9px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+aside.site header{all:unset;display:block;padding:14px 16px;border-bottom:1px solid var(--line)}aside.site h2{margin:0 0 4px;font-size:16px}
+#siteBusca{width:100%;margin-top:8px;padding:7px 9px}#siteList{overflow:auto;padding:4px 0;flex:1}
+.sitem{padding:8px 16px;border-bottom:1px solid #f0f3f5}.sitem a{display:block;overflow-wrap:anywhere}.sitem .muted{display:block;margin-bottom:2px}.sitem.ligado{background:#f2f9f4}
+.sitem button{margin-top:5px}aside.site .rodape{padding:8px 16px;border-top:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:12px;width:min(650px,95vw);padding:24px;color:#20394b;max-height:90vh;overflow:auto}dialog::backdrop{background:#12334b88}dialog h2{margin-top:0}
+label{display:block;font-weight:600;margin:12px 0 5px}form input,form select,form textarea{width:100%}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#summary{width:100%;min-height:260px}
+.region-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:8px 0}.region-grid label{display:flex;align-items:center;gap:8px;margin:0;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font-weight:400;cursor:pointer}.region-grid input{width:auto;accent-color:var(--blue);margin:0}.region-grid label:has(input:checked){background:#e5f1fa;border-color:var(--blue)}.region-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.region-tools button{padding:5px 9px;font-size:12px}
+#status{position:fixed;bottom:16px;left:16px;background:var(--nav);color:#fff;padding:10px 14px;border-radius:8px;display:none;max-width:420px;z-index:9}#status.erro{background:#9c4141}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}aside.site{position:static;max-height:none}#siteList{max-height:420px}}
+@media(max-width:650px){.stats{grid-template-columns:1fr}.two{grid-template-columns:1fr}.region-grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><small>SIMGE / IGAM • Sala de Situação</small><h1>Central de Avisos Meteorológicos</h1><small id="quem">Carregando…</small></div><small><a href="https://sala-situacao-igam.github.io/ferramentas-meteorologia/" target="_top">← Ferramentas</a> · vteste-20261222h</small></header>
+<div class="layout">
+<main>
+  <div class="toolbar"><h2>Visão geral</h2><div class="line"><button onclick="carregar()">Atualizar</button><button onclick="showSummary()">Resumo de passagem de turno</button><button class="primary" onclick="edit()">+ Nova avaliação</button></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="filters"><input id="search" type="search" placeholder="Buscar tipo, região, observação, responsável..." oninput="pagina=1;render()"><select id="channel" onchange="pagina=1;render()"><option value="">Todos os canais</option><option>Site SIMGE</option><option>E-mail</option><option>Grupo de WhatsApp</option></select></div>
+  <div class="pager" id="pagerTop"></div>
+  <div id="records"><div class="empty">Carregando…</div></div>
+  <div class="pager" id="pagerBot"></div>
+</main>
+<aside class="site"><header><h2>Publicados no site do SIMGE</h2><div class="muted" id="siteInfo">Carregando…</div><input id="siteBusca" type="search" placeholder="Filtrar publicações..." oninput="renderSite()"></header><div id="siteList"></div><div class="rodape muted"><a href="https://simge.mg.gov.br/avisos-meteorologicos" target="_blank">Abrir a página de avisos ↗</a></div></aside>
+</div>
+<div id="status"></div>
+
+<dialog id="editor"><form id="form"><h2 id="formTitle">Nova avaliação</h2><label>Tipo de produto</label><select id="type"><option>Chuva – altos acumulados</option><option>Tempo severo</option><option>Altas temperaturas</option><option>Baixa umidade</option><option>Baixas temperaturas</option><option>Brumadinho</option><option>Barragens</option><option>Outro</option></select><label>Mesorregiões de Minas Gerais (opcional)</label><div class="region-tools"><button type="button" onclick="selectRegions(true)">Selecionar todas</button><button type="button" onclick="selectRegions(false)">Limpar seleção</button><span class="muted" id="regionCount"></span></div><div id="regionGrid" class="region-grid"></div><label for="region">Complemento de área (opcional)</label><input id="region" placeholder="Ex.: microrregiões, municípios, barragens ou área específica"><div class="two"><div><label>Início previsto</label><input type="date" id="start" required></div><div><label>Fim previsto (inclusive)</label><input type="date" id="end" required></div></div><label>Considerações / pendências</label><textarea id="notes" rows="3" placeholder="O que precisa ser avaliado no próximo plantão?"></textarea><div class="two"><div><label>Canal previsto</label><select id="dest" class="canais"></select></div><div><label>Responsável</label><input id="owner" placeholder="Seu e-mail é usado se ficar vazio"></div></div><label>Próxima reavaliação (opcional)</label><input type="datetime-local" id="review"><div class="actions"><button type="submit" class="primary">Salvar</button><button type="button" onclick="editor.close()">Cancelar</button></div></form></dialog>
+
+<dialog id="emission"><form id="sendForm"><h2>Confirmar emissão</h2><p>Confirme somente após a publicação ou envio efetivo. Este botão apenas registra a emissão; não envia e-mails nem mensagens.</p><label>Canal confirmado</label><select id="sendChannel" class="canais"></select><label>Data e horário do envio</label><input type="datetime-local" id="sentAt" required><label>Responsável pelo envio</label><input id="sender"><label>Publicação no site (opcional)</label><select id="sitePick"><option value="">— nenhuma / outro canal —</option></select><label>Referência / link (opcional)</label><input id="reference" placeholder="Preenchido pela publicação escolhida, ou cole o link / assunto do e-mail"><div class="actions"><button class="primary" type="submit">Confirmar emissão</button><button type="button" onclick="emission.close()">Cancelar</button></div></form></dialog>
+
+<dialog id="closeDlg"><form id="closeForm"><h2 id="closeTitle">Encerrar</h2><label>Motivo</label><input id="reason" required placeholder="Ex.: modelos não confirmaram; substituído por novo aviso"><div class="actions"><button class="primary" type="submit">Confirmar</button><button type="button" onclick="closeDlg.close()">Cancelar</button></div></form></dialog>
+
+<dialog id="dupDlg"><h2>Possível duplicidade</h2><p>Já existe produto do mesmo tipo, com período sobreposto e mesorregião em comum:</p><ul id="dupList"></ul><div class="actions"><button class="primary" onclick="salvarMesmoAssim()">Salvar mesmo assim</button><button onclick="dupDlg.close()">Voltar e conferir</button></div></dialog>
+
+<dialog id="sumDialog"><h2>Resumo para passagem de turno</h2><textarea id="summary" readonly></textarea><div class="actions"><button class="primary" onclick="copySummary()">Copiar texto</button><button onclick="sumDialog.close()">Fechar</button><span id="copyStatus"></span></div></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const canais=['Site SIMGE','E-mail','Site e e-mail','Grupo de WhatsApp','Site e WhatsApp','E-mail e WhatsApp','Site, e-mail e WhatsApp'];
+document.querySelectorAll('.canais').forEach(s=>s.innerHTML=canais.map(c=>`<option>${c}</option>`).join(''));
+const mesoregions=['Noroeste de Minas','Norte de Minas','Jequitinhonha','Vale do Mucuri','Triângulo Mineiro/Alto Paranaíba','Central Mineira','Metropolitana de Belo Horizonte','Vale do Rio Doce','Oeste de Minas','Sul/Sudoeste de Minas','Campo das Vertentes','Zona da Mata'];
+$('regionGrid').innerHTML=mesoregions.map((r,i)=>`<label><input type="checkbox" value="${i}" onchange="updateRegionCount()">${r}</label>`).join('');
+const regionInputs=()=>[...document.querySelectorAll('#regionGrid input')];
+const selectedRegions=()=>regionInputs().filter(c=>c.checked).map(c=>mesoregions[+c.value]);
+function updateRegionCount(){$('regionCount').textContent=selectedRegions().length+' de 12 selecionadas'}
+function selectRegions(v){regionInputs().forEach(c=>c.checked=v);updateRegionCount()}
+const fmt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'—';
+const stamp=d=>d?fmt(d)+String(d).slice(10,16):'—';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// "Avaliação | Elaboração" é um grupo só; registros antigos com status "elaboracao" entram nele.
+const grupo=s=>s==='elaboracao'?'avaliacao':s;
+const names={avaliacao:'Avaliação | Elaboração',emitido:'Emitidos / vigentes',historico:'Histórico'};
+const localDT=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const dateAdd=n=>{let d=new Date();d.setDate(d.getDate()+n);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+let data=[],site={itens:[]},agora='',email='',filter='',editing=null,sending=null,closing=null,pendente=null;
+let pagina=1,porPagina=+(localStorageGet('avisos_porPagina')||10);
+const abertos=new Set();   // cards que a pessoa abriu (mantidos entre as atualizações de 60 s)
+function localStorageGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function localStorageSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+
+function aviso(msg,erro){const s=$('status');s.textContent=msg;s.className=erro?'erro':'';s.style.display='block';clearTimeout(s._t);s._t=setTimeout(()=>s.style.display='none',erro?8000:3000)}
+function call(fn,...args){return new Promise((ok,nok)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{aviso(e.message||String(e),true);nok(e)})[fn](...args))}
+
+async function carregar(){try{const r=await call('avisosListar');data=r.avisos;agora=r.agora;email=r.email;$('quem').textContent=email+' · atualizado '+stamp(agora);render();renderSite()}catch(e){}}
+async function carregarSite(){try{site=await call('avisosDoSite');$('siteInfo').innerHTML=(site.erro?`<span class="alerta">${esc(site.erro)}</span><br>`:'')+`${site.versao?'v'+esc(site.versao)+' · ':'<span class="alerta">código antigo no servidor</span> · '}${site.itens.length} publicações${(()=>{const d=site.itens.map(i=>i.criadoEm).filter(Boolean).sort();return d.length?' · de '+fmt(d[0])+' a '+fmt(d[d.length-1]):''})()} · lido ${stamp(site.lidoEm)}`;renderSite();render()}catch(e){$('siteInfo').textContent='Não foi possível ler o site: '+(e&&e.message||e)}}
+
+// liga a publicação do site ao aviso pelo número do arquivo (view_file/<id>) presente na referência
+const idSite=s=>(/view_file\/(\d+)/.exec(s||'')||[])[1]||'';
+function pubDoAviso(r){const id=idSite(r.reference);return id?site.itens.find(i=>idSite(i.link)===id):null}
+function avisoDaPub(i){const id=idSite(i.link);return id?data.find(r=>idSite(r.reference)===id):null}
+
+function linkRef(r){
+  if(!r.reference)return '';
+  const pub=pubDoAviso(r);
+  if(pub)return `<p class="ref">Publicação: <a href="${esc(pub.link)}" target="_blank">${esc(pub.titulo)}</a></p>`;
+  if(/^https?:/i.test(r.reference)){let host='link';try{host=new URL(r.reference).hostname}catch{}return `<p class="ref">Referência: <a href="${esc(r.reference)}" target="_blank" title="${esc(r.reference)}">abrir (${esc(host)}) ↗</a></p>`}
+  return `<p class="ref">Referência: ${esc(r.reference)}</p>`;
+}
+
+function filtrados(){
+  const q=$('search').value.toLowerCase(),ch=$('channel').value,canal=r=>r.sentChannel||r.dest||'';
+  return data.filter(r=>(filter?grupo(r.status)===filter:r.status!=='historico')
+    &&(!ch||(ch==='Site SIMGE'?/site/i.test(canal(r)):ch==='E-mail'?/e-mail/i.test(canal(r)):/whatsapp/i.test(canal(r))))
+    &&[r.type,r.region,r.notes,r.owner,r.reason].join(' ').toLowerCase().includes(q));
+}
+
+function render(){
+  $('stats').innerHTML=Object.entries(names).map(([k,n])=>`<button class="stat ${filter===k?'active':''}" onclick="choose('${k}')"><b>${data.filter(r=>grupo(r.status)===k).length}</b>${n}${k==='historico'?' <small>(clique para ver)</small>':''}</button>`).join('');
+  const rows=filtrados(),total=rows.length,paginas=Math.max(1,Math.ceil(total/porPagina));
+  if(pagina>paginas)pagina=paginas;
+  const vis=rows.slice((pagina-1)*porPagina,pagina*porPagina);
+  // sem filtro: avaliações e emitidos vêm abertos; histórico vem recolhido
+  $('records').innerHTML=vis.map(r=>{
+    const aberto=abertos.has(r.id)||(!abertos.has('x'+r.id)&&r.status!=='historico');
+    const pend=r.review&&grupo(r.status)==='avaliacao'&&r.review.replace('T',' ')<agora;
+    const canal=r.sentChannel||r.dest||'';
+    return `<details class="panel" data-id="${r.id}" ${aberto?'open':''} ontoggle="lembrar(this)"><summary><div><h3>${esc(r.type)}</h3><div class="muted">${esc(r.region||'Área não especificada')} · ${fmt(r.start)} a ${fmt(r.end)}${pend?' · <span class="alerta">Reavaliação pendente</span>':''}</div></div><span class="pill ${r.status}">${r.status==='historico'?'Histórico':names[grupo(r.status)]}</span></summary><div class="body">
+<p><b>Período:</b> ${fmt(r.start)} a ${fmt(r.end)} · ${esc(canal)}</p>${r.notes?`<div class="note">${esc(r.notes)}</div>`:''}
+${r.review&&grupo(r.status)==='avaliacao'?`<p>Reavaliar: ${stamp(r.review)}</p>`:''}
+${r.sentAt?`<p>Emissão: ${stamp(r.sentAt)} · ${esc(r.sender||r.owner)}</p>`:''}${linkRef(r)}${r.reason?`<p>Motivo: ${esc(r.reason)}</p>`:''}
+<div class="muted">${esc(r.owner||'Responsável não informado')} · Atualizado: ${stamp(r.updated)} por ${esc(r.updatedBy||'—')}</div>
+${r.history.length?`<details><summary class="muted">Histórico de alterações (${r.history.length})</summary>${r.history.map(h=>`<p class="muted">${stamp(h.at)} — ${esc(h.email)} — ${esc(h.evento)}${h.detalhe?': '+esc(h.detalhe):''}</p>`).join('')}</details>`:''}
+<div class="actions">${grupo(r.status)==='avaliacao'?`<button onclick="edit('${r.id}')">Atualizar avaliação</button><button class="primary" onclick="confirmSend('${r.id}')">Confirmar emissão</button><button onclick="encerrar('${r.id}','Descartar avaliação')">Descartar</button>`:r.status==='emitido'?`<button onclick="encerrar('${r.id}','Encerrar / substituir')">Encerrar / substituir</button>`:''}</div></div></details>`}).join('')||'<div class="empty">Nenhum registro nesta seleção.</div>';
+  const pager=`<span class="muted">${total?`${(pagina-1)*porPagina+1}–${Math.min(pagina*porPagina,total)} de ${total}`:'0 registros'}</span>
+<div class="line"><button class="small" onclick="todos(true)">Expandir todos</button><button class="small" onclick="todos(false)">Recolher todos</button>
+<label class="muted" style="margin:0;font-weight:400">Por página <select onchange="porPagina=+this.value;localStorageSet('avisos_porPagina',this.value);pagina=1;render()" style="padding:4px">${[5,10,20,50].map(n=>`<option ${n===porPagina?'selected':''}>${n}</option>`).join('')}</select></label>
+<button class="small" ${pagina<=1?'disabled':''} onclick="pagina--;render()">‹</button><span class="muted">${pagina}/${paginas}</span><button class="small" ${pagina>=paginas?'disabled':''} onclick="pagina++;render()">›</button></div>`;
+  $('pagerTop').innerHTML=pager;$('pagerBot').innerHTML=total>porPagina?pager:'';
+}
+function lembrar(el){const id=el.dataset.id;if(el.open){abertos.add(id);abertos.delete('x'+id)}else{abertos.delete(id);abertos.add('x'+id)}}
+function todos(v){document.querySelectorAll('#records > details').forEach(d=>{d.open=v;lembrar(d)})}
+function choose(k){filter=filter===k?'':k;pagina=1;render()}
+
+function renderSite(){
+  const q=($('siteBusca').value||'').toLowerCase();
+  const itens=site.itens.filter(i=>i.titulo.toLowerCase().includes(q));
+  $('siteList').innerHTML=itens.map(i=>{const r=avisoDaPub(i);return `<div class="sitem ${r?'ligado':''}"><span class="muted">${i.criadoEm?(i.dataAprox?'≈ ':'')+stamp(i.criadoEm):'data não identificada'}${r?' · ✓ registrado na Central':''}</span><a href="${esc(i.link)}" target="_blank">${esc(i.titulo)}</a>${!r?`<button class="small" onclick="registrarPub('${esc(idSite(i.link))}')">Vincular a um aviso…</button>`:''}</div>`}).join('')||'<div class="empty">Nenhuma publicação.</div>';
+  $('sitePick').innerHTML='<option value="">— nenhuma / outro canal —</option>'+site.itens.slice(0,40).map(i=>`<option value="${esc(i.link)}">${esc(fmt(i.criadoEm)+' · '+i.titulo)}</option>`).join('');
+}
+$('sitePick').onchange=function(){if(this.value){$('reference').value=this.value;const i=site.itens.find(x=>x.link===this.value);if(i&&i.criadoEm)$('sentAt').value=i.criadoEm.replace(' ','T').slice(0,16)}};
+// "Vincular": abre a confirmação de emissão do aviso em avaliação escolhido, já com a publicação preenchida
+function registrarPub(idPub){
+  const pend=data.filter(r=>grupo(r.status)==='avaliacao');
+  if(!pend.length)return aviso('Não há avisos em avaliação para vincular. Crie a avaliação primeiro.',true);
+  const i=site.itens.find(x=>idSite(x.link)===idPub);
+  if(pend.length===1)return confirmSend(pend[0].id,i);
+  filter='avaliacao';pagina=1;render();aviso('Escolha o aviso e clique em "Confirmar emissão"; a publicação já virá selecionada.');window._pubEscolhida=i;
+}
+
+function edit(id){editing=id||null;const r=data.find(x=>x.id===id);$('formTitle').textContent=r?'Atualizar avaliação':'Nova avaliação';$('type').value=r?.type||'Chuva – altos acumulados';regionInputs().forEach(c=>c.checked=(r?.mesoregions||[]).includes(mesoregions[+c.value]));$('region').value=r?.areaDetail||'';updateRegionCount();$('start').value=r?.start||dateAdd(0);$('end').value=r?.end||dateAdd(2);$('notes').value=r?.notes||'';$('dest').value=r?.dest||'Site SIMGE';$('owner').value=r?.owner||'';$('review').value=(r?.review||'').replace(' ','T').slice(0,16);$('editor').showModal()}
+function lerForm(){return{id:editing,type:$('type').value,mesoregions:selectedRegions(),areaDetail:$('region').value.trim(),start:$('start').value,end:$('end').value,notes:$('notes').value.trim(),dest:$('dest').value,owner:$('owner').value.trim(),review:$('review').value}}
+async function salvar(v,forcar){const b=document.querySelector('#form [type=submit]');b.disabled=true;try{const r=await call('avisosSalvar',v,!!forcar);if(!r.ok){pendente=v;$('dupList').innerHTML=r.duplicados.map(d=>`<li>${esc(d)}</li>`).join('');$('dupDlg').showModal();return}$('editor').close();aviso('Salvo.');await carregar()}catch(e){}finally{b.disabled=false}}
+$('form').onsubmit=e=>{e.preventDefault();const v=lerForm();if(v.end<v.start)return aviso('O fim deve ser igual ou posterior ao início.',true);salvar(v,false)};
+function salvarMesmoAssim(){$('dupDlg').close();salvar(pendente,true)}
+
+async function acao(id,a,extra){try{await call('avisosAcao',id,a,extra||{});aviso('Registrado.');await carregar()}catch(e){}}
+function confirmSend(id,pub){sending=id;pub=pub||window._pubEscolhida;window._pubEscolhida=null;const r=data.find(x=>x.id===id);$('sendChannel').value=r.dest||'Site SIMGE';$('sentAt').value=localDT();$('sender').value=r.owner||email;$('reference').value='';$('sitePick').value='';if(pub){$('sitePick').value=pub.link;$('sitePick').onchange()}$('emission').showModal()}
+$('sendForm').onsubmit=async e=>{e.preventDefault();$('emission').close();await acao(sending,'emitir',{sendChannel:$('sendChannel').value,sentAt:$('sentAt').value,sender:$('sender').value,reference:$('reference').value})};
+function encerrar(id,titulo){closing=id;$('closeTitle').textContent=titulo;$('reason').value='';$('closeDlg').showModal()}
+$('closeForm').onsubmit=async e=>{e.preventDefault();$('closeDlg').close();await acao(closing,'encerrar',{reason:$('reason').value})};
+
+function showSummary(){const linha=r=>`- ${fmt(r.start)} a ${fmt(r.end)} – ${r.type}${r.region?' | '+r.region:''}.${r.notes?' '+r.notes:''}${r.sentAt?' Enviado: '+stamp(r.sentAt)+' ('+(r.sentChannel||r.dest)+').':''}${r.review&&grupo(r.status)==='avaliacao'?' Reavaliar: '+stamp(r.review)+'.':''}`;
+  $('summary').value='AVISOS METEOROLÓGICOS — PASSAGEM DE TURNO\n'+stamp(agora)+'\n\n'+['avaliacao','emitido'].map(k=>names[k].toUpperCase()+'\n'+(data.filter(r=>grupo(r.status)===k).map(linha).join('\n')||'Sem registros.')).join('\n\n');$('copyStatus').textContent='';$('sumDialog').showModal()}
+async function copySummary(){try{await navigator.clipboard.writeText($('summary').value);$('copyStatus').textContent='Copiado!'}catch{$('summary').select();$('copyStatus').textContent='Use Ctrl+C para copiar.'}}
+
+carregar();carregarSite();setInterval(carregar,60000);setInterval(carregarSite,600000);
+</script></body></html>
