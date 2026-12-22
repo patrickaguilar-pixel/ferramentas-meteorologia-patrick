@@ -272,7 +272,8 @@
   }
 
   /* ---------------- isolinhas (marching squares; rótulos como na aba de umidade) ---------------- */
-  const ROT_ISO = { tam: 3.4, folga: 0.7, cor: '#2b2b2b', opacidade: 0.8 };
+  // 22/12/2026: todos os números com o mesmo critério: cinza-escuro com contorno branco (legíveis em qualquer cor de fundo)
+  const ROT_ISO = { tam: 3.4, folga: 0.7, cor: '#2b2b2b', opacidade: 1 };
   const MM_GRAU = 18.61;
   function andar(ln, k, dir, dist) {
     let acc = 0;
@@ -337,7 +338,7 @@
             let ang = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) * 180 / Math.PI;
             if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
             usados.push([lo, la]); aceitos.push(k); cortes.push({ ini, fim });
-            rotulos.push({ lon: lo, lat: la, texto, angulo: +ang.toFixed(1), tamanho: ROT_ISO.tam, cor: ROT_ISO.cor, opacidade: ROT_ISO.opacidade, halo: false });
+            rotulos.push({ lon: lo, lat: la, texto, angulo: +ang.toFixed(1), tamanho: ROT_ISO.tam, cor: ROT_ISO.cor, opacidade: ROT_ISO.opacidade, halo: true });
           }
         }
         cortes.sort((a, b) => a.ini.i - b.ini.i);
@@ -354,7 +355,7 @@
   }
 
   /* ---------------- valores em pontos (mesmo estilo dos rótulos das isolinhas, sempre na horizontal) ---------------- */
-  const VAL = { tam: 3.6, passoLon: 1.15, passoLat: 0.95, opacidade: 0.95 };
+  const VAL = { tam: 3.6, passoLon: 1.15, passoLat: 0.95 };
   let PONTOS = null;
   function pontosValores() {   // malha intercalada dentro de MG, longe das divisas e do nome das cidades (fixa: calculada uma vez)
     if (PONTOS) return PONTOS;
@@ -369,18 +370,13 @@
     }
     return (PONTOS = out);
   }
-  function luminancia(hex) {
-    const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  }
-  function valoresPontos(campo, esc, fmt, perto, evitar) {
+  function valoresPontos(campo, fmt, perto, evitar) {
     const g = S.R.grade, out = [];
     for (const [lon, lat] of pontosValores()) {
       if ((evitar || []).some(r => Math.abs(r.lon - lon) < 0.45 && Math.abs(r.lat - lat) < 0.25)) continue;   // não cobre o rótulo de uma isolinha
       const v = amostra(campo, g, lon, lat, perto);
       if (!isFinite(v)) continue;
-      const cor = esc.cores[classe(v, esc.lim)];
-      out.push({ lon, lat, texto: fmt(v), angulo: 0, tamanho: VAL.tam, cor: luminancia(cor) < 0.16 ? '#ffffff' : '#2b2b2b', opacidade: VAL.opacidade, halo: false });
+      out.push({ lon, lat, texto: fmt(v), angulo: 0, tamanho: VAL.tam, cor: '#1a1a1a', opacidade: 1, halo: true });
     }
     return out;
   }
@@ -490,7 +486,7 @@
     const ehDias = tipo === 'dias_t' || tipo === 'dias_d';
     if (S.valores === 'todos' || (S.valores === 'dias' && ehDias)) {
       const fmt = ehDias ? v => String(Math.round(v)) : (esc === ESC_DESV ? v => sinal(Math.round(v) || 0) : v => String(Math.round(v)));
-      op.rotulosIso = (op.rotulosIso || []).concat(valoresPontos(campo, esc, fmt, perto, op.rotulosIso));
+      op.rotulosIso = (op.rotulosIso || []).concat(valoresPontos(campo, fmt, perto, op.rotulosIso));
     }
     return op;
   }
