@@ -18,6 +18,10 @@ on:
         description: "Só conferir a temperatura a 2 m (WRF e GFS) para Altas temperaturas"
         type: boolean
         default: false
+      ecmwf_temperatura:
+        description: "Só conferir a temperatura a 2 m do ECMWF (2t, mx2t) para Altas temperaturas"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,10 +37,12 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-h5py python3-numpy python3-fsspec python3-aiohttp python3-requests
       - name: Diagnóstico da temperatura
-        if: ${{ inputs.temperatura }}
+        if: ${{ inputs.temperatura || inputs.ecmwf_temperatura }}
+        env:
+          SO_ECMWF: ${{ inputs.ecmwf_temperatura && '1' || '0' }}
         run: python3 scripts/teste/diagnostico_temperatura.py
       - name: Diagnóstico
-        if: ${{ !inputs.temperatura }}
+        if: ${{ !inputs.temperatura && !inputs.ecmwf_temperatura }}
         env:
           SO_MONAN_OUTRAS: ${{ inputs.monan_outras && '1' || '0' }}
           SO_HORIZONTES: ${{ inputs.horizontes && '1' || '0' }}

@@ -50,14 +50,44 @@ def gfs(run):
                 print(f"{base.split('/')[2]} f{f:03d}: {e}")
 
 
+def ecmwf(run):
+    import json
+    for res, suf in (("0p25", "-oper-fc"), ("0p1", "-oper-fc-sfc")):
+        titulo(f"ECMWF IFS {res} {run:%Y-%m-%d %H}Z: temperatura a 2 m")
+        for h in (0, 3, 6, 9, 141, 144, 147, 150, 156, 354, 360):
+            base = f"https://data.ecmwf.int/forecasts/{run:%Y%m%d}/{run:%H}z/ifs/{res}/oper/{run:%Y%m%d%H}0000-{h}h{suf}"
+            try:
+                st, hd, txt = req(base + ".index", limite=4 * 1024 * 1024)
+                regs = [json.loads(l) for l in txt.decode().splitlines() if l.strip()]
+                t = [(r.get("param"), r.get("levtype"), r.get("step"), r.get("_length")) for r in regs if "2t" in str(r.get("param"))]
+                print(f"f{h:03d}: {t}")
+                if h in (6, 150) and res == "0p25":
+                    for r in regs:
+                        if str(r.get("param")).startswith("mx2t") or r.get("param") == "2t":
+                            o, n = int(r["_offset"]), int(r["_length"])
+                            st, hd, dados = req(base + ".grib2", (o, o + n - 1))
+                            print(f"  {r.get('param')} HTTP {st} {len(dados)} B"); grib_info(dados)
+            except Exception as e:
+                print(f"f{h:03d}: {e}")
+
+
 def main():
     agora = datetime.now(timezone.utc)
     d = agora.date() if agora.hour >= 10 else agora.date() - timedelta(days=1)
-    for c in (0, 12):
+    import os
+    for c in ((0, 12) if os.environ.get("SO_ECMWF") != "1" else ()):
         try:
             wrf(datetime(d.year, d.month, d.day, c, tzinfo=timezone.utc))
         except Exception as e:
             print("ERRO wrf", c, e)
+    import os
+    if os.environ.get("SO_ECMWF") == "1":
+        for c in (0, 6):
+            try:
+                ecmwf(datetime(d.year, d.month, d.day, c, tzinfo=timezone.utc))
+            except Exception as e:
+                print("ERRO ecmwf", c, e)
+        return
     try:
         gfs(datetime(d.year, d.month, d.day, 0, tzinfo=timezone.utc))
     except Exception as e:
