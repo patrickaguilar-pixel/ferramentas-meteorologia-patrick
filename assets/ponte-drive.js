@@ -229,11 +229,9 @@
     'previsao-cidades': ['19YtqMK1eNVfcpwH7Zq4-mX8tfO7lr47H', 'Previsão cidades'],
     'reservatorios': ['1YZ_J-QTzj7S8G_qnRtg2Zs-b31J2itmq', 'Reservatórios'],
     'curto-prazo': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
-    'umidade-minima': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],
-    'altas-temperaturas': ['1-iy3WTP0sDHzfxVGBUW7bhr6zKq6sZsF', 'Mapa de ícones (PNG)'],   // 22/12/2026: mesma pasta da Umidade Mínima até a equipe criar uma própria
-    // 19/11/2026: Mapas Climáticos. Enquanto não houver pasta própria, salva na da Chuva (igual ao pastaPara_ do Codigo.gs);
-    // ao criar a pasta "Mapas Climáticos", trocar aqui o ID e o nome, e pôr o mesmo ID em CONFIG.PASTAS.mapasClimaticos
-    'mapas-climaticos': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência'],
+    'umidade-minima': ['17xJwN-EQ_GEN7I_toiA9VFjSJrqwkzUC', 'Umidade Mínima'],   // 22/12/2026: pasta própria (CONFIG.PASTAS.umidadeMinima)
+    'altas-temperaturas': ['17xJwN-EQ_GEN7I_toiA9VFjSJrqwkzUC', 'Umidade Mínima'],   // 22/12/2026: até existir pasta própria, a mesma da Umidade Mínima (pastaPara_)
+    'mapas-climaticos': ['1OICpHFEYm4uL1OQkQ_8F20jPzy2X1Wa2', 'Mapas Climáticos'],   // 22/12/2026: pasta própria (CONFIG.PASTAS.mapasClimaticos)
     'monitor-climatico': ['1SXuqt0iTd50PN93Sa8WvwWAB2ZZDAmET', 'Chuva e tendência']   // 23/11/2026: ferramenta em avaliação (painel de testes)
   };
   function pastaDoArquivo(nome) {   // mesma regra do destinoPrevisao_ (SalvarArquivo.gs)
@@ -360,7 +358,7 @@
       { id: 'urCsv', nome: 'Tabela das mesorregiões', tipo: 'CSV', vista: '#abaMapa', precisa: 'Clique em “Carregar dados”' },
       { id: 'relPdf', nome: 'Relatório (Aviso Meteorológico)', tipo: 'PDF', desc: 'A4, igual à prévia', vista: '#abaRel', onde: 'Relatório (PDF)', aba: '#abaRelBtn', precisa: 'Carregue os dados na aba Mapa e tabela' }
     ],
-    // 22/12/2026: Altas Temperaturas (ferramenta nova, painel de testes)
+    // 22/12/2026: Altas Temperaturas (ferramenta nova)
     'altas-temperaturas': [
       { id: 'tpPng', nome: 'Mapa aberto', tipo: 'PNG', desc: 'Imagem 300 dpi', precisa: 'Abra um mapa só (na síntese, clique num dos 4 mapas)' },
       { id: 'tpPrancha', nome: 'Síntese 2 × 2', tipo: 'PNG', desc: 'Os 4 mapas da síntese numa imagem', precisa: 'Espere os dados carregarem' },

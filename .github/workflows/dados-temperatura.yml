@@ -1,4 +1,4 @@
-name: Dados de Altas temperaturas (GFS e WRF, Tmax diária)
+name: Dados de Altas Temperaturas (GFS, ECMWF e WRF, Tmax diária)
 
 # Baixa a temperatura a 2 m do GFS 0,25° (NOAA, AWS), do ECMWF IFS (dados abertos) e do WRF 7 km (CPTEC/INPE), só no recorte de MG,
 # monta a Tmax de cada dia local (UTC-3) como no kit da equipe e grava altas-temperaturas/dados/.
