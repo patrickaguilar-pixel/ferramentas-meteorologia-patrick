@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261222a">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261222b">
 </head>
 <body>
 <div class="bar">
@@ -107,7 +107,7 @@
 <!-- ===== aba Altas temperaturas (22/12/2026) ===== -->
 <main class="tool" id="abaTemp" hidden>
   <section class="panel">
-    <header><h2>Dados e período</h2><p class="lede">Temperatura máxima diária prevista (GFS ou WRF) e desvio em relação à normal do INMET 1991-2020. Baixada automaticamente a cada 2 horas.</p></header>
+    <header><h2>Dados e período</h2><p class="lede">Temperatura máxima diária prevista (GFS, ECMWF ou WRF) e desvio em relação à normal do INMET 1991-2020. Baixada automaticamente a cada 2 horas.</p></header>
     <div class="secbody">
       <div id="tpStatus" class="stbox">Abra a aba para carregar.</div>
       <div class="r"><button id="tpLoad" class="btn" type="button">
@@ -116,7 +116,7 @@
       <div>
         <p class="sublbl">Modelo e rodada</p>
         <div class="tpLin2">
-          <select id="tpModelo" class="field" aria-label="Modelo"><option value="gfs">GFS 0,25° (até 15 dias)</option><option value="wrf">WRF 7 km (até 7 dias)</option></select>
+          <select id="tpModelo" class="field" aria-label="Modelo"><option value="gfs">GFS 0,25° (até 15 dias)</option><option value="ecmwf">ECMWF 0,25° (até 14 dias)</option><option value="ecmwf01">ECMWF 0,1° (até 14 dias)</option><option value="wrf">WRF 7 km (até 7 dias)</option></select>
           <select id="tpRodada" class="field" aria-label="Rodada" disabled><option>—</option></select>
         </div>
       </div>
@@ -137,6 +137,7 @@
         <label>Mostrar <select id="tpVista" class="field"></select></label>
         <div id="tpDiaBox" class="tpMais" hidden><label>Dia <select id="tpDia" class="field"></select></label></div>
         <div class="tpMais"><label>Isolinhas <select id="tpIso" class="field"></select></label></div>
+        <div class="tpMais"><label>Valores no mapa <select id="tpValores" class="field"></select></label></div>
       </div>
       <div class="checks"><label><input id="tpCidades" type="checkbox" checked> Cidades de referência</label></div>
       <div class="r"><button id="tpPrevia" class="btn" type="button" disabled>Prévia do mapa</button></div>
@@ -145,7 +146,7 @@
     <details class="sec">
       <summary>Como é calculado</summary>
       <div class="secbody">
-        <p><b>Tmax do dia:</b> dia local de 0h às 24h (03 às 03 UTC). No <b>GFS</b>, o maior valor entre as amostras de 3 em 3 horas e as máximas do modelo (TMAX) cujo intervalo cabe inteiro no dia. No <b>WRF</b>, o maior valor das 24 amostras horárias da temperatura a 2 m. É uma máxima estimada: pode ficar um pouco abaixo do pico real.</p>
+        <p><b>Tmax do dia:</b> dia local de 0h às 24h (03 às 03 UTC). No <b>GFS</b> e no <b>ECMWF</b>, o maior valor entre as amostras do modelo (de 3 em 3 horas; no ECMWF, de 6 em 6 depois de 6 dias) e as máximas do modelo (TMAX, mx2t) cujo intervalo cabe inteiro no dia. O ECMWF 0,25° tem rodadas 00, 06, 12 e 18Z (as de 06 e 18Z só até 6 dias); o 0,1° (~9 km), só 00 e 12Z. No <b>WRF</b>, o maior valor das 24 amostras horárias da temperatura a 2 m. É uma máxima estimada: pode ficar um pouco abaixo do pico real.</p>
         <p><b>Normal:</b> temperatura máxima mensal do INMET 1991-2020, interpolada por IDW (12 estações mais próximas, potência 2) direto nos pontos da grade de cada modelo. O desvio de cada dia usa a normal do mês daquele dia (não é uma normal diária).</p>
         <p><b>Síntese:</b> maior Tmax, maior desvio e quantos dias (seguidos ou não) passam de cada limiar no período escolhido. Ponto com algum dia sem dado fica sem valor.</p>
         <p><b>Mesorregiões:</b> pelos pontos da grade do modelo dentro de cada uma (sem interpolação). O mapa interpola só para o desenho; os mapas de dias usam o ponto mais próximo.</p>
@@ -159,8 +160,8 @@
       </div>
     </details>
     <details class="sec">
-      <summary>Sobre esta versão <small>v0.1</small></summary>
-      <div class="secbody"><p>Primeira versão das altas temperaturas: GFS e WRF, rodada, período, limiares, mapas diários, síntese, tabela por mesorregião e arquivos (PNG do mapa, prancha 2 × 2 e CSV) pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
+      <summary>Sobre esta versão <small>v0.2</small></summary>
+      <div class="secbody"><p>v0.2: ECMWF 0,25° e 0,1° e valores nos mapas (números espalhados por Minas, no estilo dos rótulos das isolinhas; nos mapas de dias, o valor do ponto da grade mais próximo).</p><p>v0.1: primeira versão das altas temperaturas: GFS, ECMWF (0,25° e 0,1°) e WRF, rodada, período, limiares, mapas diários, síntese, tabela por mesorregião e arquivos (PNG do mapa, prancha 2 × 2 e CSV) pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
     </details>
   </section>
 
@@ -186,15 +187,15 @@
   @media (max-width:640px){.tpGrade{grid-template-columns:1fr}}
 </style>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='umidade-minima';window.VERSAO_APP='teste-20261222a';</script>
-<script src="../previsao/data/geo.js?v=teste-20261222a"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261222a"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261222a"></script>
-<script src="../umidade-minima/meso.js?v=teste-20261222a"></script>
-<script src="../umidade-minima/app.js?v=teste-20261222a"></script>
-<script src="../umidade-minima/relatorio.js?v=teste-20261222a"></script>
-<script src="../umidade-minima/temperatura.js?v=teste-20261222a"></script>   <!-- aba Altas temperaturas -->
-<script src="../assets/ponte-drive.js?v=teste-20261222a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261222a"></script>   <!-- Planner da semana + Sugestões -->
+<script>window.BASE_DADOS='../';window.FERRAMENTA='umidade-minima';window.VERSAO_APP='teste-20261222b';</script>
+<script src="../previsao/data/geo.js?v=teste-20261222b"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261222b"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261222b"></script>
+<script src="../umidade-minima/meso.js?v=teste-20261222b"></script>
+<script src="../umidade-minima/app.js?v=teste-20261222b"></script>
+<script src="../umidade-minima/relatorio.js?v=teste-20261222b"></script>
+<script src="../umidade-minima/temperatura.js?v=teste-20261222b"></script>   <!-- aba Altas temperaturas -->
+<script src="../assets/ponte-drive.js?v=teste-20261222b"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261222b"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>

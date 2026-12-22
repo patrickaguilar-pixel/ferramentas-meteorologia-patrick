@@ -1,5 +1,5 @@
 /*
- * Umidade Mínima — aba "Altas temperaturas" v0.1 (22/12/2026, Patrick/Claude), a partir do kit da equipe
+ * Umidade Mínima — aba "Altas temperaturas" v0.2 (22/12/2026, Patrick/Claude), a partir do kit da equipe
  * (Kit_Altas_Temperaturas_SIMGE: gfs_tmax.py, produto_temperatura.py, LEIA-ME e exemplo_sintese.png).
  *
  * - Modelo (GFS 0,25° ou WRF 7 km), rodada (as guardadas pelo robô) e período (dias locais completos, UTC-3).
@@ -8,6 +8,8 @@
  *   (limiares editáveis; padrão 35 °C e +5 °C). Ponto com algum dia sem dado fica sem valor na síntese (como no kit).
  * - Legendas fixas do kit (Tmax 16 a 44 °C e desvio −8 a +14 °C, com extensões); dias em classes inteiras de 0 a N.
  * - Isolinhas: Tmax a cada 2 °C; desvio em −4, −2, 0, 2, 5, 8, 10 e 12 °C (do kit).
+ * - Valores em pontos espalhados por Minas (no estilo dos rótulos das isolinhas): todos os mapas, só os de dias ou nenhum.
+ * v0.2 (22/12/2026): ECMWF IFS 0,25° e 0,1° (dados abertos) e valores nos mapas.
  * - Exportação: PNG do mapa aberto (layout A4 da plataforma), prancha 2 × 2 da síntese (PNG) e CSV das mesorregiões.
  * Lê umidade-minima/dados/temperatura/ (gerado pelo GitHub Actions: scripts/baixar_temperatura.py).
  * Não altera nada da aba de umidade (app.js) nem do relatório (relatorio.js): só usa as mesmas bibliotecas.
@@ -20,7 +22,13 @@
   const num = (v, c = 1) => (v == null || !isFinite(v)) ? '—' : v.toFixed(c).replace('.', ',').replace(/^-/, '−');
   const sinal = (v, c = 0) => (v == null || !isFinite(v)) ? '—' : (v > 0 ? '+' : '') + num(v, c);
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  const MODELOS = { gfs: { nome: 'GFS', longo: 'GFS 0,25° (NOAA/NCEP)', credito: 'GFS 0,25°/NOAA' }, wrf: { nome: 'WRF', longo: 'WRF 7 km (CPTEC/INPE)', credito: 'WRF 7 km/CPTEC/INPE' } };
+  const MODELOS = {
+    gfs: { nome: 'GFS', longo: 'GFS 0,25° (NOAA/NCEP)', credito: 'GFS 0,25°/NOAA', fonte: 'NOAA/NCEP' },
+    ecmwf: { nome: 'ECMWF', longo: 'ECMWF IFS 0,25° (dados abertos)', credito: 'ECMWF IFS 0,25° (CC BY 4.0)', fonte: 'ECMWF' },
+    ecmwf01: { nome: 'ECMWF01', longo: 'ECMWF IFS 0,1° (dados abertos)', credito: 'ECMWF IFS 0,1° (CC BY 4.0)', fonte: 'ECMWF' },
+    wrf: { nome: 'WRF', longo: 'WRF 7 km (CPTEC/INPE)', credito: 'WRF 7 km/CPTEC/INPE', fonte: 'CPTEC/INPE' }
+  };
+  const ORDEM_MODELOS = ['gfs', 'ecmwf', 'ecmwf01', 'wrf'];
 
   /* ---------------- escalas do kit (legendas fixas) ---------------- */
   function escala(lim, cores, fmt, un) {
@@ -50,6 +58,7 @@
     menos: { nome: 'Menos linhas (Tmax a cada 4 °C; desvio 0, +5, +10)', tmax: [16, 20, 24, 28, 32, 36, 40, 44], desv: [0, 5, 10] },
     nenhuma: { nome: 'Nenhuma', tmax: [], desv: [] }
   };
+  const VALORES = { todos: 'Em todos os mapas', dias: 'Só nos mapas de dias', nenhum: 'Nenhum' };
   const VISTAS = {
     sint: 'Síntese do período (4 mapas)',
     pico_t: 'Síntese · Maior Tmax',
@@ -61,7 +70,7 @@
   };
 
   const S = { indice: null, normais: {}, rodadas: {}, modelo: 'gfs', rodada: null, ini: null, fim: null, limT: 35, limD: 5,
-    vista: 'sint', dia: 0, iso: lerLocal('tpIso', 'kit'), calc: null, cache: {}, carregando: false };
+    vista: 'sint', dia: 0, iso: lerLocal('tpIso', 'kit'), valores: lerLocal('tpValores', 'todos'), calc: null, cache: {}, carregando: false };
   function lerLocal(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
   function gravarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 
@@ -130,7 +139,8 @@
       S.indice = await baixarJson('indice.json');
       if (!S.indice) { st('<strong>Ainda não há dados de temperatura.</strong> O processo automático ainda não gravou nenhuma rodada.', 'aviso'); limpar(); return; }
       const tem = m => Array.isArray(S.indice[m]) && S.indice[m].length;
-      if (!tem(S.modelo) && tem(S.modelo === 'gfs' ? 'wrf' : 'gfs')) S.modelo = S.modelo === 'gfs' ? 'wrf' : 'gfs';
+      [...$('tpModelo').options].forEach(o => { o.disabled = !tem(o.value); });   // modelo sem rodada ainda: aparece, mas não dá para escolher
+      if (!tem(S.modelo)) S.modelo = ORDEM_MODELOS.find(tem) || S.modelo;
       $('tpModelo').value = S.modelo;
       S.rodada = null;
       preencherRodadas();
@@ -176,7 +186,7 @@
   function statusRodada() {
     const R = S.R, M = MODELOS[S.modelo], idx = (S.indice[S.modelo] || []).findIndex(r => r.arquivo === S.rodada);
     const idade = (Date.now() - Date.parse(R.rodada_utc.replace('Z', ':00Z'))) / 36e5;
-    const atrasada = idade > (S.modelo === 'gfs' ? 30 : 48);
+    const atrasada = idade > ({ gfs: 30, ecmwf: 36, ecmwf01: 42 }[S.modelo] || 48);
     const cob = Array.isArray(R.cobertura_tmax_h) ? R.cobertura_tmax_h.slice(S.ini, S.fim + 1) : null;
     const ms = [...new Set(R.datas.slice(S.ini, S.fim + 1).map(d => +d.slice(5, 7)))];
     const est = ms.map(m => (S.N.estacoes || []).find(e => e.mes === m)).filter(Boolean).map(e => `${MESES[e.mes - 1]}, ${e.dominio} estações no domínio e ${e.mg} em MG`).join('; ');
@@ -184,7 +194,7 @@
       `<ul class="urList"><li>Período: <strong>${periodoTxt(R.datas[S.ini], R.datas[S.fim])}</strong> (${S.fim - S.ini + 1} dia${S.fim > S.ini ? 's' : ''}; dia local das 0h às 24h, UTC−3).</li>` +
       `<li>Maior Tmax em Minas no período: <strong>${num(S.calc.extremo.v)} °C</strong> (${esc(S.calc.extremo.meso)}, ${ddmm(S.calc.extremo.data)}).</li>` +
       (est ? `<li>Normal mensal do INMET 1991-2020 (${est}).</li>` : '') +
-      (cob && cob.length ? `<li>GFS: os intervalos de TMAX cobrem ${Math.min(...cob)}${Math.min(...cob) !== Math.max(...cob) ? ' a ' + Math.max(...cob) : ''} h de cada dia (o resto vem das amostras de 3 h).</li>` : '') +
+      (cob && cob.length ? `<li>${S.modelo === 'gfs' ? 'GFS: os intervalos de TMAX' : 'ECMWF: os intervalos de máxima (mx2t)'} cobrem ${Math.min(...cob)}${Math.min(...cob) !== Math.max(...cob) ? ' a ' + Math.max(...cob) : ''} h de cada dia (o resto vem das amostras de ${S.modelo === 'gfs' ? '3 h' : '3 h, ou 6 h depois de 6 dias'}).</li>` : '') +
       (R.amostras_por_dia ? `<li>WRF: máximo de ${R.amostras_por_dia} amostras horárias por dia.</li>` : '') +
       (idx > 0 ? '<li>Esta não é a rodada mais recente da lista.</li>' : '') +
       (atrasada ? `<li class="warn">Atenção: rodada de ${Math.round(idade)} h atrás. ${detalheStatus()}</li>` : '') +
@@ -342,6 +352,38 @@
     return { linhas, rotulos };
   }
 
+  /* ---------------- valores em pontos (mesmo estilo dos rótulos das isolinhas, sempre na horizontal) ---------------- */
+  const VAL = { tam: 3.6, passoLon: 1.15, passoLat: 0.95, opacidade: 0.95 };
+  let PONTOS = null;
+  function pontosValores() {   // malha intercalada dentro de MG, longe das divisas e do nome das cidades (fixa: calculada uma vez)
+    if (PONTOS) return PONTOS;
+    const out = [];
+    for (let i = 0, lat = -14.45; lat >= -22.85; lat -= VAL.passoLat, i++) {
+      for (let lon = -51.1 + (i % 2 ? VAL.passoLon / 2 : 0); lon <= -39.6; lon += VAL.passoLon) {
+        if (![[0, 0], [0.2, 0], [-0.2, 0], [0, 0.13], [0, -0.13]].every(([p, q]) => dentroMG(lon + p, lat + q))) continue;
+        if (pertoDivisa(lon, lat, 0.12)) continue;
+        if (cidades().some(c => Math.abs(c.lon - lon) < 0.5 && lat > c.lat - 0.3 && lat < c.lat + 0.18)) continue;
+        out.push([+lon.toFixed(3), +lat.toFixed(3)]);
+      }
+    }
+    return (PONTOS = out);
+  }
+  function luminancia(hex) {
+    const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function valoresPontos(campo, esc, fmt, perto, evitar) {
+    const g = S.R.grade, out = [];
+    for (const [lon, lat] of pontosValores()) {
+      if ((evitar || []).some(r => Math.abs(r.lon - lon) < 0.45 && Math.abs(r.lat - lat) < 0.25)) continue;   // não cobre o rótulo de uma isolinha
+      const v = amostra(campo, g, lon, lat, perto);
+      if (!isFinite(v)) continue;
+      const cor = esc.cores[classe(v, esc.lim)];
+      out.push({ lon, lat, texto: fmt(v), angulo: 0, tamanho: VAL.tam, cor: luminancia(cor) < 0.16 ? '#ffffff' : '#2b2b2b', opacidade: VAL.opacidade, halo: false });
+    }
+    return out;
+  }
+
   /* ---------------- mesorregiões e cidades ---------------- */
   const MESOS = () => (window.MESO_UR ? window.MESO_UR.features : []);
   function dentro(lon, lat, geom) {
@@ -444,6 +486,11 @@
       op.isolinhas = [{ linhas: I.linhas, stroke: '#2b2b2b', width: 0.18, opacity: 0.6 }];
       op.rotulosIso = I.rotulos;
     }
+    const ehDias = tipo === 'dias_t' || tipo === 'dias_d';
+    if (S.valores === 'todos' || (S.valores === 'dias' && ehDias)) {
+      const fmt = ehDias ? v => String(Math.round(v)) : (esc === ESC_DESV ? v => sinal(Math.round(v) || 0) : v => String(Math.round(v)));
+      op.rotulosIso = (op.rotulosIso || []).concat(valoresPontos(campo, esc, fmt, perto, op.rotulosIso));
+    }
     return op;
   }
   function vistaAtual() { return S.vista === 'sint' ? null : S.vista; }
@@ -522,7 +569,7 @@
       x.fillStyle = '#4a5a6a'; x.font = '400 30px Barlow, Arial, sans-serif';
       const y0 = topo + 2 * h + m + 45;
       x.fillText(`Tmax diária estimada no dia local (UTC−3). Normais mensais por IDW (12 vizinhos${est ? `; ${est.dominio} estações no domínio, ${est.mg} em MG` : ''}). Sem ajuste de altitude ou de viés do modelo.`, m + 10, y0);
-      x.fillText('Indicadores de apoio à análise: não caracterizam onda de calor nem determinam aviso por si só. Fontes: ' + (S.modelo === 'gfs' ? 'NOAA/NCEP' : 'CPTEC/INPE') + ', INMET, IBGE. SIMGE/IGAM.', m + 10, y0 + 48);
+      x.fillText('Indicadores de apoio à análise: não caracterizam onda de calor nem determinam aviso por si só. Fontes: ' + MODELOS[S.modelo].fonte + ', INMET, IBGE. SIMGE/IGAM.', m + 10, y0 + 48);
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       baixar(`AltasTemperaturas_Sintese_${tag()}.png`, blob);
     });
@@ -577,6 +624,8 @@
     $('tpIso').innerHTML = Object.keys(ISO).map(k => `<option value="${k}"${k === S.iso ? ' selected' : ''}>${ISO[k].nome}</option>`).join('');
     $('tpIso').addEventListener('change', e => { S.iso = e.target.value; gravarLocal('tpIso', S.iso); desenhar(); });
     $('tpCidades').addEventListener('change', desenhar);
+    $('tpValores').innerHTML = Object.keys(VALORES).map(k => `<option value="${k}"${k === S.valores ? ' selected' : ''}>${VALORES[k]}</option>`).join('');
+    $('tpValores').addEventListener('change', e => { S.valores = e.target.value; gravarLocal('tpValores', S.valores); desenhar(); });
     $('tpPng').addEventListener('click', png);
     $('tpPrancha').addEventListener('click', prancha);
     $('tpCsv').addEventListener('click', csv);
