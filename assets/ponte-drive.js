@@ -357,7 +357,11 @@
     'umidade-minima': [
       { id: 'urPng', nome: 'Mapa de umidade mínima', tipo: 'PNG', desc: 'Imagem 300 dpi', vista: '#abaMapa', precisa: 'Clique em “Carregar dados”' },
       { id: 'urCsv', nome: 'Tabela das mesorregiões', tipo: 'CSV', vista: '#abaMapa', precisa: 'Clique em “Carregar dados”' },
-      { id: 'relPdf', nome: 'Relatório (Aviso Meteorológico)', tipo: 'PDF', desc: 'A4, igual à prévia', vista: '#abaRel', onde: 'Relatório (PDF)', aba: '#abaRelBtn', precisa: 'Carregue os dados na aba Mapa e tabela' }
+      { id: 'relPdf', nome: 'Relatório (Aviso Meteorológico)', tipo: 'PDF', desc: 'A4, igual à prévia', vista: '#abaRel', onde: 'Relatório (PDF)', aba: '#abaRelBtn', precisa: 'Carregue os dados na aba Mapa e tabela' },
+      // 22/12/2026: aba Altas temperaturas
+      { id: 'tpPng', nome: 'Altas temperaturas: mapa aberto', tipo: 'PNG', desc: 'Imagem 300 dpi', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Abra um mapa só (na síntese, clique num dos 4 mapas)' },
+      { id: 'tpPrancha', nome: 'Altas temperaturas: síntese 2 × 2', tipo: 'PNG', desc: 'Os 4 mapas da síntese numa imagem', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Espere os dados carregarem' },
+      { id: 'tpCsv', nome: 'Altas temperaturas: mesorregiões', tipo: 'CSV', vista: '#abaTemp', onde: 'Altas temperaturas', aba: '#abaTempBtn', precisa: 'Espere os dados carregarem' }
     ],
     // Mapas Climáticos (13/11/2026): os PNG só liberam com a conferência concluída e "Conferido por" preenchido
     'mapas-climaticos': [
@@ -453,7 +457,7 @@
     'chuva': [[null, 'Mapa final', layoutAoVivo]],   // 09/11: sem o painel na tela, monta na hora
     'alertas': [['#mapSvg', 'Mapa de alertas'], ['#relPages .a4 svg', 'Relatório (página 1)']],
     'curto-prazo': [['#cpMapaA img', 'Mapa'], ['#cpMapaB img', 'Mapa 2 (Comparar)']],
-    'umidade-minima': [['#urMapa img', 'Mapa de umidade mínima'], ['#relCanvas', 'Relatório (página 1)']],
+    'umidade-minima': [['#urMapa img', 'Mapa de umidade mínima'], ['#relCanvas', 'Relatório (página 1)'], ['#tpMapa img', 'Altas temperaturas']],
     'mapas-climaticos': [['#mcMapa img', 'Mapa'], ['#mcEstSvg', 'Estações']],
     'monitor-climatico': [['#mcMapa img', 'Mapa (aba 2)'], ['#monMapa img', 'Monitoramento'], ['#mcEstSvg', 'Estações']],
     'reservatorios': [['#resCanvas', 'Reservatórios'], ['#wk1Canvas', 'Week 1'], ['#wk2Canvas', 'Week 2'],

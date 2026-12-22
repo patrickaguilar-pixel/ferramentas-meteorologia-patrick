@@ -1,5 +1,6 @@
 <!-- UMIDADE MÍNIMA (painel de testes). Ferramenta nova: ainda não existe na plataforma oficial (Apps Script).
-     09/11/2026: mesmo visual e organização das outras ferramentas (barra do topo, painéis, OPÇÕES DE SALVAMENTO). -->
+     09/11/2026: mesmo visual e organização das outras ferramentas (barra do topo, painéis, OPÇÕES DE SALVAMENTO).
+     22/12/2026: aba "Altas temperaturas" (umidade-minima/temperatura.js), a partir do kit da equipe. -->
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -9,15 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261215b">
+<link rel="stylesheet" href="../assets/ferramenta-base.css?v=teste-20261222a">
 </head>
 <body>
 <div class="bar">
   <svg class="stripes" viewBox="0 0 218 64" preserveAspectRatio="none" aria-hidden="true"><path d="M42 0H218V64H0Z" fill="#006cbf"/><path d="M42 0H83L40 64H0Z" fill="#a9e0f4"/><path d="M83 0H121L78 64H40Z" fill="#078fd2"/></svg>
-  <h1>Umidade Mínima <small>Minas Gerais · UR mínima prevista (WRF 7 km)</small></h1>
+  <h1>Umidade Mínima <small>Minas Gerais · UR mínima e altas temperaturas previstas</small></h1>
   <nav class="tabs" role="tablist" aria-label="Espaços de trabalho">
     <button role="tab" id="abaMapaBtn" aria-selected="true" type="button">Mapa e tabela</button>
     <button role="tab" id="abaRelBtn" aria-selected="false" type="button">Relatório (PDF)</button>
+    <button role="tab" id="abaTempBtn" aria-selected="false" type="button">Altas temperaturas</button>
   </nav>
   <div class="spacer"></div>
   <div class="actions">
@@ -28,6 +30,9 @@
     <button class="btn primary" id="urPng" type="button" disabled>Baixar PNG</button>
     <button class="btn" id="urCsv" type="button" disabled>Baixar CSV</button>
     <button class="btn" id="relPdf" type="button" disabled>Baixar PDF</button>
+    <button class="btn" id="tpPng" type="button" disabled>Baixar PNG (temperatura)</button>
+    <button class="btn" id="tpPrancha" type="button" disabled>Baixar prancha da síntese</button>
+    <button class="btn" id="tpCsv" type="button" disabled>Baixar CSV (temperatura)</button>
   </div>
 </div>
 
@@ -99,14 +104,97 @@
   </section>
 </main>
 
-<script>window.BASE_DADOS='../';window.FERRAMENTA='umidade-minima';window.VERSAO_APP='teste-20261215b';</script>
-<script src="../previsao/data/geo.js?v=teste-20261215b"></script>
-<script src="../chuva/data/cidades.js?v=teste-20261215b"></script>
-<script src="../assets/layout-mapa.js?v=teste-20261215b"></script>
-<script src="../umidade-minima/meso.js?v=teste-20261215b"></script>
-<script src="../umidade-minima/app.js?v=teste-20261215b"></script>
-<script src="../umidade-minima/relatorio.js?v=teste-20261215b"></script>
-<script src="../assets/ponte-drive.js?v=teste-20261215b"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
-<script src="../assets/planner-teste.js?v=teste-20261215b"></script>   <!-- Planner da semana + Sugestões -->
+<!-- ===== aba Altas temperaturas (22/12/2026) ===== -->
+<main class="tool" id="abaTemp" hidden>
+  <section class="panel">
+    <header><h2>Dados e período</h2><p class="lede">Temperatura máxima diária prevista (GFS ou WRF) e desvio em relação à normal do INMET 1991-2020. Baixada automaticamente a cada 2 horas.</p></header>
+    <div class="secbody">
+      <div id="tpStatus" class="stbox">Abra a aba para carregar.</div>
+      <div class="r"><button id="tpLoad" class="btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        Recarregar rodadas</button></div>
+      <div>
+        <p class="sublbl">Modelo e rodada</p>
+        <div class="tpLin2">
+          <select id="tpModelo" class="field" aria-label="Modelo"><option value="gfs">GFS 0,25° (até 15 dias)</option><option value="wrf">WRF 7 km (até 7 dias)</option></select>
+          <select id="tpRodada" class="field" aria-label="Rodada" disabled><option>—</option></select>
+        </div>
+      </div>
+      <div>
+        <p class="sublbl">Período (dia local)</p>
+        <div class="tpLin2"><select id="tpIni" class="field" aria-label="Primeiro dia" disabled></select><select id="tpFim" class="field" aria-label="Último dia" disabled></select></div>
+        <p class="hint" style="margin-top:5px">Só aparecem dias completos da rodada (0h às 24h, hora de Brasília).</p>
+      </div>
+      <div>
+        <p class="sublbl">Limiares da síntese</p>
+        <div class="tpLin2">
+          <label>Tmax ≥ (°C) <input id="tpLimT" class="field" type="text" inputmode="decimal" value="35"></label>
+          <label>Desvio ≥ (°C) <input id="tpLimD" class="field" type="text" inputmode="decimal" value="5"></label>
+        </div>
+      </div>
+      <div>
+        <p class="sublbl">Mapa</p>
+        <label>Mostrar <select id="tpVista" class="field"></select></label>
+        <div id="tpDiaBox" class="tpMais" hidden><label>Dia <select id="tpDia" class="field"></select></label></div>
+        <div class="tpMais"><label>Isolinhas <select id="tpIso" class="field"></select></label></div>
+      </div>
+      <div class="checks"><label><input id="tpCidades" type="checkbox" checked> Cidades de referência</label></div>
+      <div class="r"><button id="tpPrevia" class="btn" type="button" disabled>Prévia do mapa</button></div>
+      <p id="tpPngDica" class="hint" hidden>Na síntese, clique num dos 4 mapas para abri-lo sozinho (PNG e prévia). A prancha 2 × 2 sai pelo botão OPÇÕES DE SALVAMENTO.</p>
+    </div>
+    <details class="sec">
+      <summary>Como é calculado</summary>
+      <div class="secbody">
+        <p><b>Tmax do dia:</b> dia local de 0h às 24h (03 às 03 UTC). No <b>GFS</b>, o maior valor entre as amostras de 3 em 3 horas e as máximas do modelo (TMAX) cujo intervalo cabe inteiro no dia. No <b>WRF</b>, o maior valor das 24 amostras horárias da temperatura a 2 m. É uma máxima estimada: pode ficar um pouco abaixo do pico real.</p>
+        <p><b>Normal:</b> temperatura máxima mensal do INMET 1991-2020, interpolada por IDW (12 estações mais próximas, potência 2) direto nos pontos da grade de cada modelo. O desvio de cada dia usa a normal do mês daquele dia (não é uma normal diária).</p>
+        <p><b>Síntese:</b> maior Tmax, maior desvio e quantos dias (seguidos ou não) passam de cada limiar no período escolhido. Ponto com algum dia sem dado fica sem valor.</p>
+        <p><b>Mesorregiões:</b> pelos pontos da grade do modelo dentro de cada uma (sem interpolação). O mapa interpola só para o desenho; os mapas de dias usam o ponto mais próximo.</p>
+        <p>Metodologia do kit da equipe (protótipo de 22/12/2026).</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Limitações</summary>
+      <div class="secbody">
+        <p>Sem normal diária, sem ajuste de altitude e sem correção de viés do modelo. Os indicadores apoiam a análise de altas temperaturas, mas <b>não caracterizam onda de calor nem determinam a emissão de aviso</b> por si só. Os critérios operacionais devem ser validados pelos meteorologistas.</p>
+      </div>
+    </details>
+    <details class="sec">
+      <summary>Sobre esta versão <small>v0.1</small></summary>
+      <div class="secbody"><p>Primeira versão das altas temperaturas: GFS e WRF, rodada, período, limiares, mapas diários, síntese, tabela por mesorregião e arquivos (PNG do mapa, prancha 2 × 2 e CSV) pelo botão <b>OPÇÕES DE SALVAMENTO</b>.</p></div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <header><h2>Mapa</h2><p class="lede">Layout de impressão (297 × 210 mm), igual ao das outras ferramentas. O PNG sai assim.</p></header>
+    <div class="stage"><div id="tpMapa" class="folha-mapa"></div></div>
+  </section>
+
+  <section class="panel full">
+    <header><h2>Mesorregiões</h2><p class="lede">Maiores valores no período e quantos dias passam dos limiares (pontos da grade do modelo dentro de cada mesorregião).</p></header>
+    <div class="scroll"><table><thead id="tpMesoHead"></thead><tbody id="tpMesoBody"></tbody></table></div>
+  </section>
+</main>
+<style>
+  .tpLin2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tpLin2 label{display:block}
+  .tpMais{margin-top:8px}
+  .tpMais[hidden]{display:none}
+  #tpModelo{min-width:0}
+  .tpGrade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tpMini{padding:0;border:1px solid transparent;cursor:zoom-in;min-height:60px}
+  .tpMini:hover,.tpMini:focus-visible{border-color:var(--brand,#006cbf);outline:none}
+  @media (max-width:640px){.tpGrade{grid-template-columns:1fr}}
+</style>
+
+<script>window.BASE_DADOS='../';window.FERRAMENTA='umidade-minima';window.VERSAO_APP='teste-20261222a';</script>
+<script src="../previsao/data/geo.js?v=teste-20261222a"></script>
+<script src="../chuva/data/cidades.js?v=teste-20261222a"></script>
+<script src="../assets/layout-mapa.js?v=teste-20261222a"></script>
+<script src="../umidade-minima/meso.js?v=teste-20261222a"></script>
+<script src="../umidade-minima/app.js?v=teste-20261222a"></script>
+<script src="../umidade-minima/relatorio.js?v=teste-20261222a"></script>
+<script src="../umidade-minima/temperatura.js?v=teste-20261222a"></script>   <!-- aba Altas temperaturas -->
+<script src="../assets/ponte-drive.js?v=teste-20261222a"></script>   <!-- OPÇÕES DE SALVAMENTO, faixa de teste, tutorial e cabeçalho padrão -->
+<script src="../assets/planner-teste.js?v=teste-20261222a"></script>   <!-- Planner da semana + Sugestões -->
 </body>
 </html>

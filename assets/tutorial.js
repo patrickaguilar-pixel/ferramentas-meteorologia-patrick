@@ -205,6 +205,10 @@
       { s: '#urMapa', t: 'Mapa', d: 'Média da UR das 15h dos 3 dias. A Prévia do mapa mostra em tamanho grande.' },
       { s: '#urMesoBody', t: 'Mesorregiões', d: 'Menor UR de cada dia e da média, com o estado do Manual (Observação, Atenção, Alerta, Emergência).' },
       { s: '#abaRelBtn', t: 'Relatório (PDF)', d: 'Aviso Meteorológico no modelo da equipe: texto automático (editável), mapa e OBS.' },
+      { s: '#abaTempBtn', t: 'Altas temperaturas', d: 'Tmax prevista (GFS ou WRF), desvio da normal do INMET e síntese do período com limiares ajustáveis.' },
+      { s: '#tpModelo', t: 'Modelo e rodada', d: 'GFS (até 15 dias) ou WRF (até 7 dias) e uma das últimas rodadas guardadas.' },
+      { s: '#tpLimT', t: 'Limiares', d: 'Padrão 35 °C e +5 °C. Mudou, a síntese e a tabela são refeitas na hora.' },
+      { s: '#tpVista', t: 'Mapa', d: 'Síntese (4 mapas) ou um mapa por vez; no Dia a dia, escolha o dia.' },
       SALVAR
     ],
     'mapas-climaticos': [
