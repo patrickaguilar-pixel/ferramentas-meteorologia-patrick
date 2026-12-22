@@ -272,8 +272,13 @@
   }
 
   /* ---------------- isolinhas (marching squares; rótulos como na aba de umidade) ---------------- */
-  // 22/12/2026: todos os números com o mesmo critério: cinza-escuro com contorno branco (legíveis em qualquer cor de fundo)
-  const ROT_ISO = { tam: 3.4, folga: 0.7, cor: '#2b2b2b', opacidade: 1 };
+  // 22/12/2026 (pedido do Patrick): números sem contorno; a cor sai da cor da legenda onde o número fica:
+  // faixa escura -> branco, faixa clara -> preto. Brilho percebido (0,299 R + 0,587 G + 0,114 B), corte em 0,5
+  // (mesma conta dos Reservatórios). No rótulo da isolinha vale a mais escura das duas faixas que a linha separa.
+  const NUM = { claro: '#ffffff', escuro: '#1a1a1a', corte: 0.5 };
+  const ROT_ISO = { tam: 3.3, folga: 0.7 };
+  function brilho(hex) { const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+  const corNoFundo = hex => brilho(hex) < NUM.corte ? NUM.claro : NUM.escuro;
   const MM_GRAU = 18.61;
   function andar(ln, k, dir, dist) {
     let acc = 0;
@@ -284,7 +289,7 @@
     }
     return null;
   }
-  function isolinhas(val, niveis, rotulo) {
+  function isolinhas(val, niveis, rotulo, esc) {
     const v = (x, y) => val[y * GW + x], ll = (x, y) => [W.C + W.A * x, W.F + W.E * y];
     const linhas = [], rotulos = [], usados = [];
     const T = { 1: [['l', 't']], 2: [['t', 'r']], 3: [['l', 'r']], 4: [['r', 'b']], 5: [['l', 't'], ['r', 'b']], 6: [['t', 'b']], 7: [['l', 'b']],
@@ -306,6 +311,8 @@
       }
       const porPonta = new Map(); segs.forEach((s, i) => s.forEach(e => { if (!porPonta.has(e.k)) porPonta.set(e.k, []); porPonta.get(e.k).push(i); }));
       const usado = new Uint8Array(segs.length), texto = rotulo(nv);
+      const cb = esc.cores[classe(nv - 1e-6, esc.lim)], cc = esc.cores[classe(nv, esc.lim)];
+      const corRot = corNoFundo(brilho(cb) < brilho(cc) ? cb : cc);   // a mais escura das duas faixas
       for (let i = 0; i < segs.length; i++) {
         if (usado[i]) continue;
         usado[i] = 1;
@@ -338,7 +345,7 @@
             let ang = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) * 180 / Math.PI;
             if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
             usados.push([lo, la]); aceitos.push(k); cortes.push({ ini, fim });
-            rotulos.push({ lon: lo, lat: la, texto, angulo: +ang.toFixed(1), tamanho: ROT_ISO.tam, cor: ROT_ISO.cor, opacidade: ROT_ISO.opacidade, halo: true });
+            rotulos.push({ lon: lo, lat: la, texto, angulo: +ang.toFixed(1), tamanho: ROT_ISO.tam, cor: corRot, opacidade: 1, halo: false });
           }
         }
         cortes.sort((a, b) => a.ini.i - b.ini.i);
@@ -355,7 +362,7 @@
   }
 
   /* ---------------- valores em pontos (mesmo estilo dos rótulos das isolinhas, sempre na horizontal) ---------------- */
-  const VAL = { tam: 3.6, passoLon: 1.15, passoLat: 0.95 };
+  const VAL = { tam: 3.5, passoLon: 1.3, passoLat: 1.05 };
   let PONTOS = null;
   function pontosValores() {   // malha intercalada dentro de MG, longe das divisas e do nome das cidades (fixa: calculada uma vez)
     if (PONTOS) return PONTOS;
@@ -370,13 +377,13 @@
     }
     return (PONTOS = out);
   }
-  function valoresPontos(campo, fmt, perto, evitar) {
+  function valoresPontos(campo, esc, fmt, perto, evitar) {
     const g = S.R.grade, out = [];
     for (const [lon, lat] of pontosValores()) {
       if ((evitar || []).some(r => Math.abs(r.lon - lon) < 0.45 && Math.abs(r.lat - lat) < 0.25)) continue;   // não cobre o rótulo de uma isolinha
       const v = amostra(campo, g, lon, lat, perto);
       if (!isFinite(v)) continue;
-      out.push({ lon, lat, texto: fmt(v), angulo: 0, tamanho: VAL.tam, cor: '#1a1a1a', opacidade: 1, halo: true });
+      out.push({ lon, lat, texto: fmt(v), angulo: 0, tamanho: VAL.tam, cor: corNoFundo(esc.cores[classe(v, esc.lim)]), opacidade: 1, halo: false });
     }
     return out;
   }
@@ -479,14 +486,14 @@
     };
     if (niveis.length) {
       const ck = 'iso|' + chave + '|' + S.iso;
-      const I = S.cache[ck] || (S.cache[ck] = isolinhas(val, niveis, rot));
+      const I = S.cache[ck] || (S.cache[ck] = isolinhas(val, niveis, rot, esc));
       op.isolinhas = [{ linhas: I.linhas, stroke: '#2b2b2b', width: 0.18, opacity: 0.6 }];
       op.rotulosIso = I.rotulos;
     }
     const ehDias = tipo === 'dias_t' || tipo === 'dias_d';
     if (S.valores === 'todos' || (S.valores === 'dias' && ehDias)) {
       const fmt = ehDias ? v => String(Math.round(v)) : (esc === ESC_DESV ? v => sinal(Math.round(v) || 0) : v => String(Math.round(v)));
-      op.rotulosIso = (op.rotulosIso || []).concat(valoresPontos(campo, fmt, perto, op.rotulosIso));
+      op.rotulosIso = (op.rotulosIso || []).concat(valoresPontos(campo, esc, fmt, perto, op.rotulosIso));
     }
     return op;
   }
