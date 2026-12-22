@@ -1,0 +1,64 @@
+name: Dados de Altas temperaturas (GFS e WRF, Tmax diária)
+
+# Baixa a temperatura a 2 m do GFS 0,25° (NOAA, AWS) e do WRF 7 km (CPTEC/INPE), só no recorte de MG,
+# monta a Tmax de cada dia local (UTC-3) como no kit da equipe e grava umidade-minima/dados/temperatura/.
+# Aba "Altas temperaturas" da Umidade Mínima. Não mexe nos dados da UR nem das outras ferramentas.
+# Só faz commit quando muda alguma coisa. Nada de senha ou chave.
+
+on:
+  schedule:
+    - cron: "7 */2 * * *"    # a cada 2 horas (UTC), fora dos minutos da UR (:37), do Curto Prazo (:23), do GFS (:47) e do CPC (:17)
+  workflow_dispatch:
+    inputs:
+      reprocessar:
+        description: "Refazer a rodada mais recente de cada modelo"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dados-temperatura.yml"
+      - "scripts/baixar_temperatura.py"
+
+permissions:
+  contents: write             # só para gravar os JSON no repositório
+
+concurrency:
+  group: dados-temperatura
+  cancel-in-progress: false
+
+jobs:
+  baixar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      # ação oficial do GitHub, fixada pelo commit (v4.2.2) para não mudar sem aviso
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Instalar o ecCodes e o NumPy (pelo apt do Ubuntu)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-numpy
+          grib_ls -V | head -2
+
+      - name: Baixar e processar a temperatura (GFS e WRF)
+        env:
+          REPROCESSAR: ${{ inputs.reprocessar && '1' || '0' }}
+        run: /usr/bin/python3 -I scripts/baixar_temperatura.py umidade-minima/dados/temperatura
+
+      - name: Gravar se mudou
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add umidade-minima/dados/temperatura
+          if git diff --cached --quiet; then
+            echo "Nada novo."
+            exit 0
+          fi
+          git commit -m "Altas temperaturas: dados atualizados ($(date -u +'%Y-%m-%d %H:%M') UTC)"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
