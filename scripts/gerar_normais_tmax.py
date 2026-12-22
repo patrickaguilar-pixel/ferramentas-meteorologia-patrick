@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera umidade-minima/dados/temperatura/normais_tmax_gfs.json e normais_tmax_wrf.json (roda uma vez, fora do GitHub Actions).
+"""Gera umidade-minima/dados/temperatura/normais_tmax_<gfs|wrf>_<MM>.json, um por modelo e mês (roda uma vez, fora do GitHub Actions).
 
 Normais mensais da temperatura máxima do INMET 1991-2020 interpoladas por IDW nos pontos da grade
 de cada modelo, com o MESMO método do kit da equipe (produto_temperatura.py, 22/12/2026):
@@ -9,7 +9,8 @@ de cada modelo, com o MESMO método do kit da equipe (produto_temperatura.py, 22
 Grades (linhas do norte para o sul):
   - GFS 0,25°: lat -13 a -24, lon -52 a -38 (45 x 57), o mesmo recorte do kit;
   - WRF 7 km: o mesmo recorte da Umidade Mínima (lat0 -13,521, lon0 -51,964, 0,07°, 143 x 186).
-Valores em centésimos de °C, int16 little-endian em base64 (linha a linha, do norte para o sul).
+Valores em float32 little-endian em base64 (linha a linha, do norte para o sul): o desvio e os limiares dão
+o mesmo resultado do kit (com centésimos, pontos a menos de 0,005 °C do limiar mudavam de lado).
 
 Uso: python3 scripts/gerar_normais_tmax.py scripts/dados_inmet umidade-minima/dados/temperatura
 """
@@ -55,10 +56,10 @@ def normal_idw(estacoes, lat, lon, mes, k=12, potencia=2):   # igual ao kit
 
 
 def b64(m):
-    a = np.round(np.asarray(m) * 100)
-    if not np.isfinite(a).all() or np.abs(a).max() > 32000:
+    a = np.asarray(m, dtype='<f4')
+    if not np.isfinite(a).all() or a.min() < -10 or a.max() > 50:
         raise ValueError('normal fora da faixa')
-    return base64.b64encode(a.astype('<i2').tobytes()).decode()
+    return base64.b64encode(a.tobytes()).decode()
 
 
 def main():
@@ -66,7 +67,7 @@ def main():
     s = ler_normais(base)
     comum = {"versao": 1, "fonte": "INMET, Normais Climatológicas do Brasil 1991-2020 (temperatura máxima mensal)",
            "metodo": "IDW potência 2, 12 vizinhos, distância aproximada em km (cos 18,5°), estações em lat -24 a -13 e lon -52 a -38; igual ao produto_temperatura.py do kit",
-           "unidade": "centésimos de °C, int16 little-endian em base64, linhas do norte para o sul",
+           "unidade": "°C, float32 little-endian em base64, linhas do norte para o sul",
            "estacoes": []}
     for m in range(1, 13):
         v = s.dropna(subset=[MESES[m - 1], 'Latitude', 'Longitude'])
@@ -75,15 +76,13 @@ def main():
         lat = g["lat0"] - g["dlat"] * np.arange(g["nlat"])
         lon = g["lon0"] + g["dlon"] * np.arange(g["nlon"])
         LON, LAT = np.meshgrid(lon, lat)
-        meses = []
         for m in range(1, 13):
             n, _ = normal_idw(s, LAT, LON, m)
-            meses.append(b64(n))
-        out = dict(comum, modelo=nome.upper(), grade=g, meses=meses)
-        saida = f"{pasta}/normais_tmax_{nome}.json"
-        with open(saida, "w", encoding="utf-8") as f:
-            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-        print("gravado", saida, comum["estacoes"][11])
+            out = dict(comum, modelo=nome.upper(), mes=m, grade=g, normal=b64(n))
+            saida = f"{pasta}/normais_tmax_{nome}_{m:02d}.json"
+            with open(saida, "w", encoding="utf-8") as f:
+                json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        print("gravado", nome, comum["estacoes"][11])
 
 
 if __name__ == "__main__":

@@ -26,10 +26,10 @@ Cuidados (os mesmos dos outros coletores):
 
 Saída em umidade-minima/dados/temperatura/:
   indice.json                  rodadas disponíveis de cada modelo (as mais novas primeiro) e o estado
-  gfs_AAAAMMDDHH.json          Tmax diária (centésimos de °C, int16 little-endian em base64, linhas do norte p/ o sul)
+  gfs_AAAAMMDDHH.json          Tmax diária (milésimos de °C, uint16 em base64, ver CODIFICACAO)
   wrf_AAAAMMDDHH.json          idem
 A normal climatológica e o desvio são calculados na página (normais do INMET por IDW, pré-calculadas
-na grade de cada modelo por scripts/gerar_normais_tmax.py).
+na grade de cada modelo por scripts/gerar_normais_tmax.py, um arquivo por modelo e mês).
 
 Uso: python3 -I scripts/baixar_temperatura.py umidade-minima/dados/temperatura
      REPROCESSAR=1 refaz a rodada mais recente de cada modelo.
@@ -186,9 +186,17 @@ def recortar(txt, total, caixa, g, f):
     return z
 
 
+VERSAO = 2
+CODIFICACAO = "uint16 little-endian em base64: valor = (°C + 10) x 1000 (milésimos), 65535 = sem dado; linhas do norte para o sul"
+
+
 def b64(m):
-    a = np.where(np.isfinite(m), np.round(m * 100), -32768)
-    return base64.b64encode(a.astype("<i2").tobytes()).decode()
+    """Milésimos de °C (a mesma precisão do GRIB): os limiares dão o mesmo resultado do kit."""
+    a = np.round((np.asarray(m, float) + 10.0) * 1000)
+    ok = np.isfinite(a)
+    if ((a[ok] < 0) | (a[ok] > 65534)).any():
+        raise ValueError("Tmax fora da faixa que o arquivo guarda (-10 a 55,5 °C)")
+    return base64.b64encode(np.where(ok, a, 65535).astype("<u2").tobytes()).decode()
 
 
 def gravar_json(cam, obj):
@@ -343,11 +351,18 @@ def ler_json(cam):
 
 def processar_modelo(modelo, destino, indice, agora, reprocessar):
     F = FONTES[modelo]
-    normais = ler_json(os.path.join(destino, f"normais_tmax_{modelo}.json"))
+    normais = ler_json(os.path.join(destino, f"normais_tmax_{modelo}_01.json"))
     if not normais:
-        raise RuntimeError(f"faltam as normais_tmax_{modelo}.json")
+        raise RuntimeError(f"faltam as normais_tmax_{modelo}_MM.json")
     grade = normais["grade"]
-    lista = [r for r in indice.get(modelo, []) if os.path.exists(os.path.join(destino, r["arquivo"]))]
+    # versão 2 (milésimos de °C); arquivos antigos ou apagados são refeitos
+    lista = [r for r in indice.get(modelo, []) if r.get("versao") == VERSAO and os.path.exists(os.path.join(destino, r["arquivo"]))]
+    for r in indice.get(modelo, []):
+        if r not in lista:
+            try:
+                os.unlink(os.path.join(destino, r["arquivo"]))
+            except OSError:
+                pass
     tem = {r["rodada_utc"] for r in lista}
     cands = []
     for k in range(0, 4 * 24, 6):
@@ -376,14 +391,14 @@ def processar_modelo(modelo, destino, indice, agora, reprocessar):
             t0 = time.time()
             datas, tmax, extra = F["processar"](run, grade)
             arq = f"{modelo}_{run:%Y%m%d%H}.json"
-            obj = {"versao": 1, "modelo": F["nome"], "rodada_utc": chave, "fonte": F["fonte"], "metodo": F["metodo"],
-                   "variavel": "Temperatura máxima diária a 2 m (°C), dia local UTC-3", "unidade": "centésimos de °C (int16 base64)",
+            obj = {"versao": VERSAO, "modelo": F["nome"], "rodada_utc": chave, "fonte": F["fonte"], "metodo": F["metodo"],
+                   "variavel": "Temperatura máxima diária a 2 m (°C), dia local UTC-3", "codificacao": CODIFICACAO,
                    "baixado_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "grade": grade, "datas": datas,
                    "tmax": [b64(m) for m in tmax],
                    "faixa": [[round(float(np.nanmin(m)), 1), round(float(np.nanmax(m)), 1)] for m in tmax]}
             obj.update(extra)
             gravar_json(os.path.join(destino, arq), obj)
-            lista = [r for r in lista if r["rodada_utc"] != chave] + [dict({"rodada_utc": chave, "arquivo": arq, "datas": datas}, **({"horizonte_h": extra["horizonte_h"]} if "horizonte_h" in extra else {}))]
+            lista = [r for r in lista if r["rodada_utc"] != chave] + [dict({"rodada_utc": chave, "arquivo": arq, "datas": datas, "versao": VERSAO}, **({"horizonte_h": extra["horizonte_h"]} if "horizonte_h" in extra else {}))]
             novas += 1
             st = {"resultado": "ok", "rodada": chave}
             log(f"{F['nome']} {chave}: ok em {time.time() - t0:.0f} s ({len(datas)} dias).")
@@ -413,7 +428,7 @@ def main():
     agora = datetime.now(timezone.utc)
     cam = os.path.join(destino, "indice.json")
     antigo = ler_json(cam) or {}
-    novo = {"versao": 1, "status": {}}
+    novo = {"versao": VERSAO, "status": {}}
     erro = False
     for modelo in ("gfs", "wrf"):
         try:
