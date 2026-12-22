@@ -18,7 +18,7 @@ WRF 7 km (CPTEC/INPE, ams_07km), só a rodada 00Z (a única publicada):
 
 Cuidados (os mesmos dos outros coletores):
   - cada trecho tem de ser um GRIB2 completo ("GRIB" ... "7777"), com resposta 206 e o tamanho pedido;
-  - ecCodes confere parâmetro (0/0/0 instantâneo ou 0/0/4 máximo), 2 m acima do solo, rodada (data e hora),
+  - ecCodes (python3-eccodes do apt) confere parâmetro (0/0/0 instantâneo ou 0/0/4 máximo), 2 m acima do solo, rodada (data e hora),
     horizonte exato e, no TMAX, o início do intervalo; unidade K;
   - grade regular igual à das normais (normais_tmax_gfs.json / normais_tmax_wrf.json);
   - valores finitos entre -60 e 65 °C; campo constante é recusado;
@@ -37,7 +37,6 @@ Uso: python3 -I scripts/baixar_temperatura.py umidade-minima/dados/temperatura
 import base64
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
@@ -115,65 +114,60 @@ def trecho(url, inicio, fim):
     return b
 
 
-def executar(args, timeout=300):
-    r = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
-    if r.returncode != 0:
-        raise RuntimeError(f"{args[0]} falhou: {r.stderr.strip()[:300]}")
-    return r.stdout
-
-
-# ---------------------------------------------------------------- leitura do GRIB
-CHAVES = ("count,discipline,parameterCategory,parameterNumber,typeOfStatisticalProcessing,typeOfLevel,level,"
-          "stepUnits,startStep,endStep,dataDate,dataTime,gridType,Ni,Nj")
-
-
+# ---------------------------------------------------------------- leitura do GRIB (ecCodes pelo Python, pacote python3-eccodes do apt)
 def ler_mensagens(caminho, run, f, caixa, grade_ref):
     """Devolve {'TMP': matriz, 'TMAX': (inicio, matriz)} do arquivo (1 ou 2 mensagens), recortado e conferido."""
-    info = json.loads(executar(["grib_ls", "-j", "-p", CHAVES, caminho]))
-    msgs = info.get("messages", []) if isinstance(info, dict) else info
+    import eccodes as ec
     out = {}
-    for m in msgs:
-        if isinstance(m, list):
-            m = {d["key"]: d["value"] for d in m}
-        par = (str(m.get("discipline")), str(m.get("parameterCategory")), str(m.get("parameterNumber")))
-        if str(m.get("typeOfLevel")) != "heightAboveGround" or str(m.get("level")) != "2":
-            raise ValueError(f"f{f:03d}: mensagem fora de 2 m ({m.get('typeOfLevel')} {m.get('level')})")
-        if str(m.get("stepUnits", "h")) not in ("h", "1"):
-            raise ValueError(f"f{f:03d}: unidade de tempo inesperada ({m.get('stepUnits')})")
-        if str(m.get("dataDate")) != f"{run:%Y%m%d}" or int(m.get("dataTime", -1)) != run.hour * 100:
-            raise ValueError(f"f{f:03d}: rodada errada no GRIB ({m.get('dataDate')} {m.get('dataTime')})")
-        if int(m.get("endStep", -1)) != f:
-            raise ValueError(f"f{f:03d}: horizonte errado no GRIB ({m.get('endStep')})")
-        if m.get("gridType") != "regular_ll":
-            raise ValueError(f"f{f:03d}: grade '{m.get('gridType')}' não suportada")
-        if par == ("0", "0", "0"):
-            chave = "TMP"
-        elif par == ("0", "0", "4") and str(m.get("typeOfStatisticalProcessing")) == "2":
-            chave = "TMAX"
-        else:
-            raise ValueError(f"f{f:03d}: parâmetro inesperado {par}")
-        txt = executar(["grib_get_data", "-w", f"count={m['count']}", "-F", "%.4f", caminho])
-        z = recortar(txt, int(m["Ni"]) * int(m["Nj"]), caixa, grade_ref, f)
-        out[chave] = (int(m["startStep"]), z) if chave == "TMAX" else z
+    with open(caminho, "rb") as fh:
+        while True:
+            h = ec.codes_grib_new_from_file(fh)
+            if h is None:
+                break
+            try:
+                g = lambda k: ec.codes_get(h, k)
+                par = (g("discipline"), g("parameterCategory"), g("parameterNumber"))
+                if g("typeOfLevel") != "heightAboveGround" or g("level") != 2:
+                    raise ValueError(f"f{f:03d}: mensagem fora de 2 m ({g('typeOfLevel')} {g('level')})")
+                if str(g("stepUnits")) not in ("1", "h"):
+                    raise ValueError(f"f{f:03d}: unidade de tempo inesperada ({g('stepUnits')})")
+                if g("dataDate") != int(f"{run:%Y%m%d}") or g("dataTime") != run.hour * 100:
+                    raise ValueError(f"f{f:03d}: rodada errada no GRIB ({g('dataDate')} {g('dataTime')})")
+                if g("endStep") != f:
+                    raise ValueError(f"f{f:03d}: horizonte errado no GRIB ({g('endStep')})")
+                if g("gridType") != "regular_ll":
+                    raise ValueError(f"f{f:03d}: grade '{g('gridType')}' não suportada")
+                if g("units") != "K":
+                    raise ValueError(f"f{f:03d}: unidade '{g('units')}' (esperado K)")
+                if par == (0, 0, 0):
+                    chave = "TMP"
+                elif par == (0, 0, 4) and g("typeOfStatisticalProcessing") == 2:
+                    chave = "TMAX"
+                else:
+                    raise ValueError(f"f{f:03d}: parâmetro inesperado {par}")
+                total = g("Ni") * g("Nj")
+                la = ec.codes_get_array(h, "latitudes")
+                lo = ec.codes_get_array(h, "longitudes")
+                v = ec.codes_get_values(h)
+                if g("bitmapPresent"):
+                    v = np.where(v == g("missingValue"), np.nan, v)
+                if not (len(la) == len(lo) == len(v) == total):
+                    raise ValueError(f"f{f:03d}: número de pontos inesperado ({len(v)} em vez de {total})")
+                z = recortar(la, lo, v, caixa, grade_ref, f)
+                out[chave] = (g("startStep"), z) if chave == "TMAX" else z
+            finally:
+                ec.codes_release(h)
     return out
 
 
-def recortar(txt, total, caixa, g, f):
-    if txt.lstrip()[:1].isalpha():                     # cabeçalho "Latitude Longitude Value"
-        txt = txt.split("\n", 1)[1] if "\n" in txt else ""
-    a = np.fromstring(txt, sep=" ")
-    if a.size % 3:
-        raise ValueError(f"f{f:03d}: saída do grib_get_data inesperada")
-    a = a.reshape(-1, 3)
-    if len(a) != total:
-        raise ValueError(f"f{f:03d}: número de pontos inesperado ({len(a)} em vez de {total})")
-    la, lo, v = a[:, 0], (a[:, 1] + 180) % 360 - 180, a[:, 2]
+def recortar(la, lo, v, caixa, g, f):
+    lo = (lo + 180) % 360 - 180
     ok = (lo >= caixa["oeste"] - 1e-6) & (lo <= caixa["leste"] + 1e-6) & (la >= caixa["sul"] - 1e-6) & (la <= caixa["norte"] + 1e-6)
     la, lo, v = la[ok], lo[ok], v[ok]
     iy = np.rint((g["lat0"] - la) / g["dlat"]).astype(int)
     ix = np.rint((lo - g["lon0"]) / g["dlon"]).astype(int)
-    if (np.abs(g["lat0"] - g["dlat"] * iy - la).max() > 0.002 or np.abs(g["lon0"] + g["dlon"] * ix - lo).max() > 0.002
-            or iy.min() != 0 or ix.min() != 0 or iy.max() != g["nlat"] - 1 or ix.max() != g["nlon"] - 1 or len(v) != g["nlat"] * g["nlon"]):
+    if (len(v) != g["nlat"] * g["nlon"] or np.abs(g["lat0"] - g["dlat"] * iy - la).max() > 0.002 or np.abs(g["lon0"] + g["dlon"] * ix - lo).max() > 0.002
+            or iy.min() != 0 or ix.min() != 0 or iy.max() != g["nlat"] - 1 or ix.max() != g["nlon"] - 1):
         raise ValueError(f"f{f:03d}: a grade do recorte não é a das normais ({len(v)} pontos)")
     z = np.full((g["nlat"], g["nlon"]), np.nan)
     z[iy, ix] = v - 273.15
@@ -184,10 +178,6 @@ def recortar(txt, total, caixa, g, f):
     if z.max() - z.min() < 0.01:
         raise ValueError(f"f{f:03d}: campo constante")
     return z
-
-
-VERSAO = 2
-CODIFICACAO = "uint16 little-endian em base64: valor = (°C + 10) x 1000 (milésimos), 65535 = sem dado; linhas do norte para o sul"
 
 
 def b64(m):

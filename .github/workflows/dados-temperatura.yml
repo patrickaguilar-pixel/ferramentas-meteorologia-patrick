@@ -35,11 +35,11 @@ jobs:
       # ação oficial do GitHub, fixada pelo commit (v4.2.2) para não mudar sem aviso
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Instalar o ecCodes e o NumPy (pelo apt do Ubuntu)
+      - name: Instalar o ecCodes para Python e o NumPy (pelo apt do Ubuntu)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libeccodes-tools python3-numpy
-          grib_ls -V | head -2
+          sudo apt-get install -y -q --no-install-recommends python3-eccodes python3-numpy
+          /usr/bin/python3 -I -c "import eccodes, numpy; print('ecCodes', eccodes.codes_get_api_version(), 'NumPy', numpy.__version__)"
 
       - name: Baixar e processar a temperatura (GFS e WRF)
         env:
