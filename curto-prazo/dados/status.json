@@ -1,37 +1,37 @@
 {
  "gfs": {
   "resultado": "ok",
-  "rodada": "2026-12-23",
+  "rodada": "2026-12-24",
   "dias": 15,
   "dias_max": 15,
-  "em": "2026-12-23T11:40Z"
+  "em": "2026-12-24T09:01Z"
  },
  "wrf": {
   "resultado": "ok",
-  "rodada": "2026-12-23",
+  "rodada": "2026-12-24",
   "dias": 6,
   "dias_max": 6,
-  "em": "2026-12-23T11:40Z"
+  "em": "2026-12-24T09:01Z"
  },
  "ecmwf": {
   "resultado": "ok",
-  "rodada": "2026-12-23",
+  "rodada": "2026-12-24",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-23T11:40Z"
+  "em": "2026-12-24T09:01Z"
  },
  "ecmwf01": {
   "resultado": "ok",
   "rodada": "2026-12-23",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-23T11:40Z"
+  "em": "2026-12-24T09:01Z"
  },
  "monan": {
   "resultado": "ok",
-  "rodada": "2026-12-23",
+  "rodada": "2026-12-24",
   "dias": 10,
   "dias_max": 10,
-  "em": "2026-12-23T11:40Z"
+  "em": "2026-12-24T09:01Z"
  }
 }
