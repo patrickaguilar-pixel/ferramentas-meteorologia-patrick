@@ -1,8 +1,7 @@
 {
  "wrf": {
-  "resultado": "erro",
+  "resultado": "ok",
   "rodada": "2026-12-26",
-  "detalhe": "WRF f066: inventário vazio ou em formato desconhecido",
-  "em": "2026-12-26T16:36Z"
+  "em": "2026-12-26T23:56Z"
  }
 }
