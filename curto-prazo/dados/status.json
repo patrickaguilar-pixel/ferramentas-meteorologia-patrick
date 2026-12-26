@@ -4,34 +4,33 @@
   "rodada": "2026-12-26",
   "dias": 15,
   "dias_max": 15,
-  "em": "2026-12-26T11:08Z"
+  "em": "2026-12-26T17:45Z"
  },
  "wrf": {
-  "resultado": "ok",
-  "rodada": "2026-12-25",
-  "dias": 6,
-  "dias_max": 6,
-  "em": "2026-12-26T11:08Z"
+  "resultado": "erro",
+  "rodada": "2026-12-26",
+  "detalhe": "WRF f108: inventário vazio ou em formato desconhecido",
+  "em": "2026-12-26T17:45Z"
  },
  "ecmwf": {
   "resultado": "ok",
   "rodada": "2026-12-26",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-26T11:08Z"
+  "em": "2026-12-26T17:45Z"
  },
  "ecmwf01": {
   "resultado": "ok",
   "rodada": "2026-12-26",
   "dias": 14,
   "dias_max": 14,
-  "em": "2026-12-26T11:08Z"
+  "em": "2026-12-26T17:45Z"
  },
  "monan": {
   "resultado": "ok",
   "rodada": "2026-12-26",
   "dias": 10,
   "dias_max": 10,
-  "em": "2026-12-26T11:08Z"
+  "em": "2026-12-26T17:45Z"
  }
 }
