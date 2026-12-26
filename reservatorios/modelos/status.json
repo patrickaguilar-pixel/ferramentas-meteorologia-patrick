@@ -20,8 +20,9 @@
   "rodada": "2026-12-26"
  },
  "wrf": {
-  "em": "2026-12-26T13:00Z",
-  "resultado": "aguardando publicação",
+  "detalhe": "WRF f168: inventário vazio ou em formato desconhecido",
+  "em": "2026-12-26T18:51Z",
+  "resultado": "erro",
   "rodada": "2026-12-26"
  }
 }
