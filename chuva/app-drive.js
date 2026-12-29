@@ -5,7 +5,8 @@
    2026.10.06.1: título da Tendência com os dois dias da tendência (ex.: "07 e 08/10/2026");
    datas padrão pelo horário de Brasília (Minas Gerais), não pelo relógio do computador.
    2026.10.06.2: edição das áreas (clique na área: vértices, mover, trocar nível, Concluir/Cancelar),
-   Ctrl+Z / Desfazer e a área guarda o desenho original (recorte em MG só para mostrar). */
+   Ctrl+Z / Desfazer e a área guarda o desenho original (recorte em MG só para mostrar).
+   2026.12.29.1: KML da Previsão de Chuva e da Tendência (botão criado pelo JS; material KML no painel de salvamento). */
 
 const LEVELS=[
 {id:'nao_significativa',rank:0,fill:'#A7E3F0',stroke:'#7CC3D3',label:'Chuva Não Significativa',opacity:0.5},
@@ -475,6 +476,67 @@ async function generatePNG(){
 }
 pngBtn.onclick=generatePNG;
 {const pb=document.getElementById('previewBtn');if(pb)pb.onclick=()=>garantirLayoutMapa().then(()=>LayoutMapa.previa(opcoesMapa())).catch(()=>setStatus('Não foi possível carregar o layout do mapa. Recarregue a página.'))}
+
+/* 29/12/2026: KML nos dois produtos (Previsão de Chuva e Tendência), pedido do Patrick.
+   Mesmas áreas do mapa final (visibleFeatures: recorte em MG, sem sobreposição, o maior acumulado por cima)
+   e mesmo padrão do KML do Tempo Severo (estilo por faixa, ExtendedData), com cor e transparência da legenda.
+   O botão é criado aqui (a página Chuva.html do Apps Script não muda); no painel OPÇÕES DE SALVAMENTO
+   ele aparece como material KML e vai para o PC e para a pasta "Chuva e tendência" do Drive. */
+function kmlEsc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function kmlCor(hex,op){const h=hex.replace('#','');const a=Math.round(Math.max(0,Math.min(1,op??1))*255).toString(16).padStart(2,'0');return (a+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)).toLowerCase();}
+function kmlPoligono(c){
+  const anel=r=>`<LinearRing><tessellate>1</tessellate><coordinates>${r.map(p=>`${(+p[0]).toFixed(6)},${(+p[1]).toFixed(6)},0`).join(' ')}</coordinates></LinearRing>`;
+  let x=`<outerBoundaryIs>${anel(c[0])}</outerBoundaryIs>`;
+  for(let i=1;i<c.length;i++)x+=`<innerBoundaryIs>${anel(c[i])}</innerBoundaryIs>`;
+  return `<Polygon>${x}</Polygon>`;
+}
+function textoKml(){
+  const op=opcoesMapa(),fs=visibleFeatures();
+  if(!fs.length)return null;
+  const [vd,vt]=(validUntil.value||'').split('T');
+  const ini=product==='tendencia'?trendDate1.value:forecastDate.value;
+  const hh=(vt||'09:00').slice(0,5).replace(/^0/,'').replace(/:00$/,'')+'h';   // "9h", "8:30h" (horas sem zero)
+  const periodo=vd&&ini?`${hh} de ${brDate(ini)} às ${hh} de ${brDate(vd)}, hora local`:'';
+  const estilos=LEVELS.map(l=>`<Style id="${l.id}"><LineStyle><color>${kmlCor(l.stroke,1)}</color><width>1.5</width></LineStyle><PolyStyle><color>${kmlCor(l.fill,l.opacity)}</color><fill>1</fill><outline>1</outline></PolyStyle></Style>`).join('');
+  let n=1;
+  const pm=fs.map(f=>{
+    const lv=levelById(f.properties.level),g=f.geometry;
+    let geo='';
+    if(g.type==='Polygon')geo=kmlPoligono(g.coordinates);
+    else if(g.type==='MultiPolygon')geo='<MultiGeometry>'+g.coordinates.map(kmlPoligono).join('')+'</MultiGeometry>';
+    else return '';
+    const dados=[['produto',product==='tendencia'?'Tendência de Chuva':'Previsão de Chuva'],['faixa',lv.label],['nivel',lv.id],['ordem',String(lv.rank)],['validade',periodo]];
+    return `<Placemark><name>${kmlEsc(lv.label)}</name><description><![CDATA[<p>${kmlEsc(op.titulo)}<br/>Faixa: ${kmlEsc(lv.label)}${periodo?'<br/>Válido: '+kmlEsc(periodo):''}</p>]]></description>`+
+      `<ExtendedData>${dados.map(([k,v])=>`<Data name="${k}"><displayName>${k}</displayName><value><![CDATA[${v}]]></value></Data>`).join('')}</ExtendedData>`+
+      `<styleUrl>#${lv.id}</styleUrl>${geo}</Placemark>`;
+  }).filter(Boolean);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${kmlEsc(op.titulo)}</name>`+
+    `<description><![CDATA[${kmlEsc(op.credito)}${periodo?' · Válido: '+kmlEsc(periodo):''}]]></description>${estilos}`+
+    `<Folder><name>${kmlEsc(op.titulo)}</name>${pm.join('')}</Folder></Document></kml>`;
+}
+function gerarKML(){
+  try{
+    const k=textoKml();
+    if(!k){setStatus('Não há áreas desenhadas neste produto: desenhe ao menos uma área para gerar o KML.');return;}
+    const fd=forecastDate.value;
+    const a=document.createElement('a');
+    a.download=(product==='chuva'?'chuva_':'tendencia_')+(fd||'mapa').replaceAll('-','')+'.kml';
+    a.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    setStatus('KML gerado: as mesmas áreas do mapa (recortadas em Minas, sem sobreposição), com a faixa de cada uma.');
+  }catch(e){console.error(e);setStatus('Não foi possível gerar o KML. Tente novamente.');}
+}
+(function botaoKml(){
+  let b=document.getElementById('kmlBtn');
+  if(!b){
+    const png=document.getElementById('pngBtn');if(!png)return;
+    b=document.createElement('button');b.className='btn';b.id='kmlBtn';b.type='button';
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg> Gerar KML';
+    png.parentNode.insertBefore(b,png);
+  }
+  b.onclick=gerarKML;
+})();
 
 /* v1.15: mapa base no editor (mesmo seletor "Fundo" do mapa final) e painel "Mapa final" na tela,
    no layout da Previsão diária (297 × 210 mm), atualizado sozinho. */

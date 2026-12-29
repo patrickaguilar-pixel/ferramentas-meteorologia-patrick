@@ -335,7 +335,8 @@
       { id: 'kmlBtn', nome: 'Polígonos', tipo: 'KML', desc: 'Para o Google Earth / QGIS' }
     ],
     'chuva': [
-      { id: 'pngBtn', nome: 'Mapa de chuva e tendência', tipo: 'PNG', desc: 'Imagem 300 dpi' }
+      { id: 'pngBtn', nome: 'Mapa de chuva e tendência', tipo: 'PNG', desc: 'Imagem 300 dpi' },
+      { id: 'kmlBtn', nome: 'Áreas de chuva e tendência', tipo: 'KML', desc: 'Para o Google Earth / QGIS (as áreas da aba aberta)' }   // 29/12/2026
     ],
     'alertas': [
       // o KML do alerta e o relatório final são salvos pelos próprios botões do Alertas: aqui só o aviso de onde fazer
