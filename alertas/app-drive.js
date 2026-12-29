@@ -1,4 +1,12 @@
-/* Alertas e passagem de plantão — código da página (v4.7, 16/12/2026).
+/* Alertas e passagem de plantão — código da página (v4.8, 29/12/2026).
+   v4.8 (Patrick/Claude, sugestão do Vinicius de 17/12): cor do município pelo TIPO do alerta, para ver no mapa
+         onde há cada tipo: Tempestade Severa vermelho (#d9534f, o da v4.7), Tempestade laranja (#f28c28),
+         Vendaval roxo (#8e5cc4) e Chuva Intensa azul (#2b5fb8); tipo desconhecido fica vermelho. A situação continua:
+         vigente = cor forte (82%), perto de vencer = a mesma cor clara (40%), vencido = cinza. Num município com mais
+         de um alerta vale primeiro a situação (RANK, sem mudança) e, empatando, o tipo mais grave (TIPO_ALERTA.ordem).
+         Cartões com a faixa da esquerda na cor do tipo; legenda com os 4 tipos. Tudo feito pelo JS (CSS injetado):
+         o Alertas.html do Apps Script não muda. Mapa do relatório (PNG/PDF) e KML sem mudança.
+         VÍNCULO: o painel dashboard-igam/alertas_vigentes.html usa as cores da v4.7 (objeto ESQUEMA).
    v4.7: só cores (no Alertas.html do Apps Script; este arquivo não pinta, só põe as classes). Esquema novo:
          vigente (alerted) #d9534f a 82%, contorno #6e1717; perto de vencer (expiring, ≤ 30 min) #d9534f a 40%,
          contorno #b8433f; vencido (expired) #a0a8ae a 50%, contorno #5c656c. Cartões e legenda usam o tom sólido
@@ -443,25 +451,68 @@ function classeDoAlerta(a,nowTs){
 /* Vários alertas no mesmo município: vale o de maior prioridade. Um alerta VIGENTE (novo)
    sempre ganha de um alerta já vencido do mesmo dia; quando ele vencer, o município volta ao vermelho. */
 const RANK={alerted:3,expiring:2,expired:1};
+/* v4.8: cor por tipo de alerta. ordem = gravidade (maior ganha quando a situação empata). */
+const TIPO_ALERTA=[
+  {chave:'severa',nome:'Tempestade Severa',cor:'#d9534f',contorno:'#6e1717',ordem:4},
+  {chave:'tempestade',nome:'Tempestade',cor:'#f28c28',contorno:'#8a4a06',ordem:3},
+  {chave:'vendaval',nome:'Vendaval',cor:'#8e5cc4',contorno:'#3f2370',ordem:2},
+  {chave:'chuva',nome:'Chuva Intensa',cor:'#2b5fb8',contorno:'#142f63',ordem:1}
+];
+function tipoDoAlerta(a){
+  const t=String((a&&a.type)||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  if(/severa/.test(t))return TIPO_ALERTA[0];
+  if(/vendaval/.test(t))return TIPO_ALERTA[2];
+  if(/chuva/.test(t))return TIPO_ALERTA[3];
+  if(/tempestade/.test(t))return TIPO_ALERTA[1];
+  return TIPO_ALERTA[0];   // tipo desconhecido: vermelho, como antes
+}
+function prioridade(a,nowTs){return RANK[classeDoAlerta(a,nowTs)]*10+tipoDoAlerta(a).ordem;}
+(function estiloTipos(){
+  const css=[];
+  TIPO_ALERTA.forEach(t=>{
+    const c='tp-'+t.chave;
+    css.push(`.municipio.alerted.${c}{fill:${t.cor};fill-opacity:.82;stroke:${t.contorno};stroke-width:1.8}`,
+      `.municipio.expiring.${c}{fill:${t.cor};fill-opacity:.40;stroke:${t.contorno};stroke-width:1.8}`,
+      `.alert-card.${c}{border-left-color:${t.cor}}`,
+      `.alert-card.expiring.${c}{border-left-color:${t.cor}66}`,
+      `.alert-card.expired.${c}{border-left-color:var(--expired)}`,
+      `.alert-card .tp-ponto.${c}{background:${t.cor}}`);
+  });
+  css.push('.alert-card .tp-ponto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}');
+  const st=document.createElement('style');st.id='estiloTiposAlerta';st.textContent=css.join('\n');document.head.appendChild(st);
+  function legenda(){   // troca "alerta vigente" pelos 4 tipos (perto de vencer = a mesma cor, mais clara)
+    const row=document.querySelector('.status.legendrow');if(!row||row.querySelector('.tp-leg'))return;
+    const vig=[...row.querySelectorAll('span')].find(x=>/alerta vigente/i.test(x.textContent));
+    const novo=TIPO_ALERTA.map(t=>`<span class="tp-leg"><i style="background:${t.cor}"></i>${t.nome}</span>`).join('');
+    if(vig)vig.insertAdjacentHTML('beforebegin',novo),vig.remove();else row.insertAdjacentHTML('afterbegin',novo);
+    const perto=[...row.querySelectorAll('span')].find(x=>/perto de vencer/i.test(x.textContent));
+    if(perto)perto.innerHTML='<i style="background:linear-gradient(90deg,#f0bab9 50%,#f9d1a9 50%)"></i>perto de vencer (cor mais clara)';
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',legenda);else legenda();
+})();
 /* Alerta que define a situação atual do município (para a dica do mouse). */
 function alertaDoMunicipio(name){
   const nowTs=Date.now();let melhor=null,rm=0;
   state.active.concat(herdadosVigentes(nowTs)).forEach(a=>{
     if(!a.cities.includes(name))return;
-    const r=RANK[classeDoAlerta(a,nowTs)];
+    const r=prioridade(a,nowTs);   // v4.8: situação e, empatando, o tipo mais grave
     if(!melhor||r>rm||(r===rm&&(a.expiresAt||0)>(melhor.expiresAt||0))){melhor=a;rm=r;}
   });
   return melhor;
 }
 function pintarMapa(){
-  const nowTs=Date.now(),cls=new Map(),herd=new Set();
-  state.active.forEach(a=>{const c=classeDoAlerta(a,nowTs);a.cities.forEach(n=>{if(!cls.has(n)||RANK[c]>RANK[cls.get(n)])cls.set(n,c);});});
+  const nowTs=Date.now(),cls=new Map(),herd=new Set();   // cls: município → {c: situação, t: tipo, r: prioridade}
+  const por=(a,herdado)=>{const c=classeDoAlerta(a,nowTs),t=tipoDoAlerta(a),r=RANK[c]*10+t.ordem;
+    a.cities.forEach(n=>{const x=cls.get(n);
+      // o plantão atual ganha no empate; o anterior só pinta se tiver coisa mais importante (v3.5)
+      if(!x||r>x.r||(!herdado&&r===x.r&&herd.has(n))){cls.set(n,{c,t,r});if(herdado)herd.add(n);else herd.delete(n);}});};
+  state.active.forEach(a=>por(a,false));
   // v3.5: alertas vigentes de plantões anteriores — só pintam se o plantão atual não tiver coisa mais importante no município
-  herdadosVigentes(nowTs).forEach(a=>{const c=classeDoAlerta(a,nowTs);a.cities.forEach(n=>{if(!cls.has(n)||RANK[c]>RANK[cls.get(n)]){cls.set(n,c);herd.add(n);}});});
+  herdadosVigentes(nowTs).forEach(a=>por(a,true));
   pathByName.forEach((p,n)=>{
-    p.classList.remove('selected','alerted','expiring','expired','herdado');
+    p.classList.remove('selected','alerted','expiring','expired','herdado',...TIPO_ALERTA.map(t=>'tp-'+t.chave));
     if(state.selected.has(n))p.classList.add('selected');
-    else if(cls.has(n)){p.classList.add(cls.get(n));if(herd.has(n))p.classList.add('herdado');}
+    else if(cls.has(n)){const x=cls.get(n);p.classList.add(x.c,'tp-'+x.t.chave);if(herd.has(n))p.classList.add('herdado');}
   });
 }
 function atualizarCards(){
@@ -718,10 +769,10 @@ function desenharAlertas(){
   const box=$('activeList');box.innerHTML='';
   if(!state.active.length)box.innerHTML='<p class="hint" style="margin:0">Nenhum alerta neste plantão.</p>';
   state.active.forEach(a=>{
-    const card=document.createElement('div');card.className='alert-card';
+    const card=document.createElement('div');card.className='alert-card tp-'+tipoDoAlerta(a).chave;   // v4.8: cor do tipo
     const meu=podeExcluir(a);
     const ehRenov=!!a.renovaDe||/^RENOVAÇÃO/.test(a.message||'');
-    card.innerHTML=`<b>${esc(a.type)}${ehRenov?' <span style="font-weight:600;font-size:11px;color:#0b4f7a;background:#e3f1fa;border-radius:4px;padding:1px 6px;margin-left:4px">↻ renovação</span>':''}</b><div>${esc(a.start)}–${esc(a.end)} • ${esc(a.owner)}${meu?'':' (outro plantonista)'}</div><div class="alert-status">Vigente</div>`+
+    card.innerHTML=`<b><span class="tp-ponto tp-${tipoDoAlerta(a).chave}"></span>${esc(a.type)}${ehRenov?' <span style="font-weight:600;font-size:11px;color:#0b4f7a;background:#e3f1fa;border-radius:4px;padding:1px 6px;margin-left:4px">↻ renovação</span>':''}</b><div>${esc(a.start)}–${esc(a.end)} • ${esc(a.owner)}${meu?'':' (outro plantonista)'}</div><div class="alert-status">Vigente</div>`+
       `<div>${a.cities.length} município(s): ${esc(a.cities.join(', '))}</div>`+
       (/^https:\/\//.test(a.kmlUrl||'')?`<div><a href="${esc(a.kmlUrl)}" target="_blank" rel="noopener">Abrir KML no Drive</a></div>`:'')+
       `<div class="r">`+(meu?`<button type="button" class="btn small editar-alerta" title="Corrigir municípios, tipo, fenômenos, horário ou duração deste alerta">✎ Editar</button>`:'')+`<button type="button" class="btn small renovar-alerta">↻ Renovar</button><button type="button" class="btn small download-kml">Baixar KML no PC</button>`+(meu?`<button type="button" class="btn small ghost delete-alert" style="color:var(--err)">Excluir alerta</button>`:'')+`</div>`;
@@ -1421,7 +1472,7 @@ function fotografarMapa(nomes){
   copia.classList.remove('labels-visible','panning');
   [].forEach.call(copia.querySelectorAll('#wxBaseLayer, .drawline'),el=>el.remove());
   [].forEach.call(copia.querySelectorAll('[data-name]'),p=>{
-    p.classList.remove('selected','alerted','expiring','expired');
+    p.classList.remove('selected','alerted','expiring','expired',...TIPO_ALERTA.map(t=>'tp-'+t.chave));   // v4.8: relatório sem a cor por tipo
     if(nomes.has(p.getAttribute('data-name')))p.classList.add('alerted');
   });
   const caixa=document.createElement('div');
@@ -2165,8 +2216,8 @@ function desenharHerdados(){
   const nowTs=Date.now();
   h.forEach(a=>{
     const c=classeDoAlerta(a,nowTs);
-    const card=document.createElement('div');card.className='alert-card'+(c==='expiring'?' expiring':'');
-    card.innerHTML=`<b>${esc(a.type)}</b><div>${esc(a.start)}–${esc(a.end)} • ${esc(a.owner)}</div>`+
+    const card=document.createElement('div');card.className='alert-card tp-'+tipoDoAlerta(a).chave+(c==='expiring'?' expiring':'');
+    card.innerHTML=`<b><span class="tp-ponto tp-${tipoDoAlerta(a).chave}"></span>${esc(a.type)}</b><div>${esc(a.start)}–${esc(a.end)} • ${esc(a.owner)}</div>`+
       `<div class="alert-status">${c==='expiring'?'Perto de vencer':'Vigente'} · plantão anterior</div>`+
       `<div>${a.cities.length} município(s): ${esc(a.cities.join(', '))}</div>`+
       (/^https:\/\//.test(a.kmlUrl||'')?`<div><a href="${esc(a.kmlUrl)}" target="_blank" rel="noopener">Abrir KML no Drive</a></div>`:'')+
