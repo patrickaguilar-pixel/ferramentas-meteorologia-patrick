@@ -1,27 +1,27 @@
 {
  "aifs": {
-  "em": "2027-01-01T16:41Z",
+  "em": "2027-01-02T13:45Z",
   "resultado": "ok",
-  "rodada": "2027-01-01"
+  "rodada": "2027-01-02"
  },
  "ecmwf": {
-  "em": "2027-01-01T16:41Z",
+  "em": "2027-01-02T13:45Z",
   "resultado": "ok",
-  "rodada": "2027-01-01"
+  "rodada": "2027-01-02"
  },
  "ecmwf01": {
-  "em": "2027-01-01T16:41Z",
+  "em": "2027-01-02T13:45Z",
   "resultado": "ok",
-  "rodada": "2027-01-01"
+  "rodada": "2027-01-02"
  },
  "monan": {
-  "em": "2027-01-01T16:41Z",
+  "em": "2027-01-02T13:45Z",
   "resultado": "ok",
-  "rodada": "2027-01-01"
+  "rodada": "2027-01-02"
  },
  "wrf": {
-  "em": "2027-01-02T06:09Z",
-  "resultado": "aguardando publicação",
+  "em": "2027-01-02T13:45Z",
+  "resultado": "ok",
   "rodada": "2027-01-02"
  }
 }
