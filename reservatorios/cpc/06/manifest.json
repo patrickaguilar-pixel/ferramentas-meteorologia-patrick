@@ -7,10 +7,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs.t06z.totp.week1.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs_precip_week1_samerica.html",
       "texto_alternativo": "GFS Week1 Total Precp",
-      "atualizado_no_cpc": "2027-01-01T11:57:36+00:00",
-      "baixado_em": "2027-01-01T16:40:48+00:00",
-      "bytes": 71035,
-      "sha256": "445e3fcdc58be62030123fbdc8e643074a00c7260501068ef889f1116fe5c6f2"
+      "atualizado_no_cpc": "2027-01-02T11:58:49+00:00",
+      "baixado_em": "2027-01-02T13:41:30+00:00",
+      "bytes": 70357,
+      "sha256": "e5b3486b9be104cf38fdab01f54cce29664237718ced970bdd96d5cbee37fb53"
     },
     "week2": {
       "descricao": "GFS Week 2",
@@ -18,10 +18,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs.t06z.totp.week2.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs_precip_week2_samerica.html",
       "texto_alternativo": "GFS Week2 Total Precp",
-      "atualizado_no_cpc": "2027-01-01T12:40:00+00:00",
-      "baixado_em": "2027-01-01T16:40:48+00:00",
-      "bytes": 70553,
-      "sha256": "431b1734e7e75293b5ab7c2214ebfab1655d2ef9f8ae78991e2227cf97388170"
+      "atualizado_no_cpc": "2027-01-02T12:42:35+00:00",
+      "baixado_em": "2027-01-02T13:41:30+00:00",
+      "bytes": 68332,
+      "sha256": "4db30da57784b6fbe56e3500acd37b5aef13f2524ba2ace1475419437158fdd2"
     },
     "24h": {
       "descricao": "GFS 24 h",
@@ -29,10 +29,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs.t06z.24h_totp.d1.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs_precip_24h_samerica.html",
       "texto_alternativo": "GFS 24h Total Precipitation",
-      "atualizado_no_cpc": "2027-01-01T11:41:01+00:00",
-      "baixado_em": "2027-01-01T16:40:48+00:00",
-      "bytes": 50368,
-      "sha256": "7570287516becdb79a89399e10dbfe40ad2f33bf5e2e0965132e0b3a68c86b00"
+      "atualizado_no_cpc": "2027-01-02T11:42:46+00:00",
+      "baixado_em": "2027-01-02T13:41:30+00:00",
+      "bytes": 51273,
+      "sha256": "e4252e7450bc142261efc7ec86024e4a7fe6c52169969013d6b2cee5030e4a98"
     },
     "day3": {
       "descricao": "GFS 3 dias",
@@ -40,10 +40,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs.t06z.totp.day3.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs_precip_day3_samerica.html",
       "texto_alternativo": "GFS 3-day Total Precp",
-      "atualizado_no_cpc": "2027-01-01T11:49:26+00:00",
-      "baixado_em": "2027-01-01T16:40:48+00:00",
-      "bytes": 65823,
-      "sha256": "60f56e104261af273eedd8882f58fde91e560faf9f1f4a95cd962bf4b321990e"
+      "atualizado_no_cpc": "2027-01-02T11:50:45+00:00",
+      "baixado_em": "2027-01-02T13:41:30+00:00",
+      "bytes": 66349,
+      "sha256": "3d7055faaa2f4ca9140f9a3210939b3fc2e652ec16d9e2f1e1befad1dbaf0c35"
     },
     "day5": {
       "descricao": "GFS 5 dias",
@@ -51,10 +51,10 @@
       "origem": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs.t06z.totp.day5.samerica.gif",
       "pagina": "https://www.cpc.ncep.noaa.gov/products/international/cpci/data/06/gfs_precip_day5_samerica.html",
       "texto_alternativo": "GFS 5-day Total Precp",
-      "atualizado_no_cpc": "2027-01-01T12:24:15+00:00",
-      "baixado_em": "2027-01-01T16:40:48+00:00",
-      "bytes": 70162,
-      "sha256": "4a1e881c8450da42edf121859839f283b7c4340be3caf36e81f29d885ad87046"
+      "atualizado_no_cpc": "2027-01-02T12:25:38+00:00",
+      "baixado_em": "2027-01-02T13:41:30+00:00",
+      "bytes": 70414,
+      "sha256": "ea4021324a9578b0440049768a76b7be50fb8a3e5e96bc06975e72178c852caf"
     },
     "prob100_week1": {
       "descricao": "GEFS prob. >100 mm Week 1",
@@ -79,5 +79,5 @@
       "sha256": "d995e483eea4fc9ff10415fa68b0528472139be371e10386bc3276299310434f"
     }
   },
-  "atualizado_em": "2027-01-01T16:40:48+00:00"
+  "atualizado_em": "2027-01-02T13:41:30+00:00"
 }
